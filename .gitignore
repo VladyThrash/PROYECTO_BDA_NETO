@@ -1,0 +1,67 @@
+# Un gitignore ADP :)
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Java, Spring Boot y Android (Maven / Gradle)
+*.class
+*.jar
+*.war
+*.ear
+*.apk
+*.aab
+*.ap_
+*.dex
+*.log
+hs_err_pid*
+
+# Directorios de compilación
+target/
+build/
+out/
+.gradle/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Configuración local de SDK (Android Studio)
+local.properties
+
+# Conservar wrappers para compilar sin instalar Gradle/Maven globalmente
+!.mvn/wrapper/maven-wrapper.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Python (scripts/pipelines y data/generators)
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+.ipynb_checkpoints/
+
+# Datasets pesados y respaldos locales (data/)
+data/raw/
+*.dump
+*.backup
+*.parquet
+*.sqlite
+*.db
+*.zip
+*.tar.gz
+
+# IntelliJ IDEA / Android Studio
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Visual Studio Code
+.vscode/
+
+# Temporales de Linux, Windows y macOS
+*~
+.directory
+Thumbs.db
+.DS_Store
