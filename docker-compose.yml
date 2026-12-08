@@ -1,0 +1,130 @@
+# Orquestación de Servicios - Arquitectura de Persistencia Políglota (NETO)
+# con ayuda del brujo hechicero mágico :0
+
+# Comandos principales desde la raíz del repositorio:
+#   docker compose up -d --build   -> Construye e inicia toda la pila en 2do plano
+#   docker compose stop            -> Pausa los contenedores conservando su estado
+#   docker compose start           -> Reanuda contenedores detenidos rápidamente
+#   docker compose down            -> Detiene y elimina contenedores (mantiene volúmenes)
+#   docker compose down -v         -> Elimina contenedores Y borra datos (reinicio limpio)
+
+services:
+  # Base de Datos Relacional y Geoespacial (PostgreSQL 17 + PostGIS 3.5)
+  postgres:
+    # Se usa la imagen oficial de PostGIS (en lugar de postgres estándar) para soportar
+    # la extensión espacial y el tipo GEOMETRY(Polygon, 4326) de la tabla "region"
+    image: postgis/postgis:17-3.5
+    container_name: neto_postgres
+    # Reinicia automáticamente el contenedor si falla o al reiniciar el equipo Linux
+    restart: unless-stopped
+    environment:
+      # Variables leídas automáticamente desde el archivo .env en la raíz
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Zona horaria para que funciones como NOW() y TIMESTAMPTZ coincidan con México
+      TZ: America/Mexico_City
+    ports:
+      # Mapea <puerto_host>:<puerto_contenedor>. Si no existe en .env, usa 5432
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Volumen administrado por Docker para persistir tablas e índices entre reinicios
+      - postgres_data:/var/lib/postgresql/data
+      # Monta los scripts SQL en modo solo lectura (:ro)
+      # Docker los ejecuta en orden alfabético (a_esquema.sql -> e_semilla.sql)
+      # ÚNICAMENTE la primera vez que se crea el volumen postgres_data desde cero
+      - ./scripts/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Verifica cada 5s si PostgreSQL ya acepta conexiones antes de arrancar Spring Boot
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - neto_net
+
+
+  # Base de Datos Orientada a Grafos (Neo4j 5 Community + APOC + GDS)
+  neo4j:
+    image: neo4j:5-community
+    container_name: neto_neo4j
+    restart: unless-stopped
+    environment:
+      # Formato obligatorio exigido por la imagen de Neo4j: usuario/contraseña
+      NEO4J_AUTH: ${NEO4J_USER}/${NEO4J_PASSWORD}
+      # Descarga y habilita automáticamente APOC (utilidades) y Graph Data Science (GDS)
+      # para ejecutar algoritmos de confianza (TrustRank, PageRank, comunidades)
+      NEO4J_PLUGINS: '["apoc", "graph-data-science"]'
+      # Permite ejecutar procedimientos de GDS y APOC sin bloqueos del sandbox de Java
+      NEO4J_dbms_security_procedures_unrestricted: gds.*,apoc.*
+      NEO4J_dbms_security_procedures_allowlist: gds.*,apoc.*
+      # Limita el consumo de memoria JVM de Neo4j para convivir con Postgres y Spring Boot
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1G
+    ports:
+      # Interfaz web visual (Neo4j Browser)
+      - "${NEO4J_HTTP_PORT:-7474}:7474"
+      # Protocolo binario Bolt utilizado por Spring Data Neo4j y drivers externos
+      - "${NEO4J_BOLT_PORT:-7687}:7687"
+    volumes:
+      # Persistencia de nodos, relaciones e índices del grafo
+      - neo4j_data:/data
+      # Registros de ejecución y consultas de Neo4j
+      - neo4j_logs:/logs
+      # Ruta personalizada en solo lectura para ejecutar scripts con cypher-shell
+      - ./scripts/neo4j:/scripts/neo4j:ro
+    healthcheck:
+      # Neo4j tarda más en arrancar que Postgres; este chequeo valida que Bolt responda
+      test: ["CMD-SHELL", "cypher-shell -u ${NEO4J_USER} -p ${NEO4J_PASSWORD} 'RETURN 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - neto_net
+
+  
+  # Backend Unificado: API REST + Interfaz Web (Spring Boot)
+  backend:
+    build:
+      # Ruta hacia el código fuente de Spring Boot y su Dockerfile
+      context: ./src/backend
+      dockerfile: Dockerfile
+    container_name: neto_backend
+    restart: unless-stopped
+    ports:
+      # Puerto único expuesto para la página web y la API REST (consumida por Android)
+      - "${API_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      # Dentro de la red Docker, los hosts son los nombres de servicio ("postgres" y "neo4j"),
+      # no "localhost", ya que cada contenedor tiene su propia interfaz de red
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_NEO4J_URI: bolt://neo4j:7687
+      SPRING_NEO4J_AUTHENTICATION_USERNAME: ${NEO4J_USER}
+      SPRING_NEO4J_AUTHENTICATION_PASSWORD: ${NEO4J_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      TZ: America/Mexico_City
+    depends_on:
+      # Garantiza que Spring Boot espere a que ambas BD pasen su healthcheck
+      # antes de iniciar Hibernate y el driver de Neo4j
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    networks:
+      - neto_net
+
+
+# Volúmenes Persistentes (Gestionados por Docker Engine)
+volumes:
+  postgres_data:
+  neo4j_data:
+  neo4j_logs:
+
+
+# Red Virtual Privada (Aislamiento y Resolución DNS entre contenedores)
+networks:
+  neto_net:
+    driver: bridge
