@@ -1,0 +1,22 @@
+# Dependencias del microservicio de ML
+
+# Crear carpeta de artefactos y levantar únicamente ml_service:
+# mkdir -p scripts/ml/artifacts
+# sudo docker compose up -d --build ml_service
+
+# Entrenar el modelo con los egistros de vw_dataset_ml
+# curl -X POST http://localhost:8000/reentrenar
+
+# Framework web asíncrono y servidor ASGI para exponer la API de inferencia
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+
+# Motor de Machine Learning y serialización del artefacto (.joblib)
+scikit-learn==1.6.1
+joblib==1.4.2
+numpy==2.2.1
+pandas==2.2.3
+
+# Driver nativo de PostgreSQL 17 (versión binaria para evitar compilar libpq)
+psycopg[binary]==3.2.4

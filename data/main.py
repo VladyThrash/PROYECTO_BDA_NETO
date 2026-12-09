@@ -6,7 +6,7 @@
 #            los triggers de b_reglas.sql) -> recálculo final de TrustRank
 #            con historial de reportes -> sincronización final a PostgreSQL.
 
-# Ejecución sobre sinteticos: python main.py sintetico --productores 35 --cooperativas 5 --dias 45 --lotes 10 --limpiar-neo4j
+# Ejecución sobre sinteticos: POSTGRES_PORT=5433 python main.py sintetico --productores 75 --cooperativas 5 --dias 90 --lotes 65 --limpiar-neo4j
 # Ejecución sobre csv: python main.py csv --csv-clima ./raw/conagua_veracruz.csv --csv-precios ./raw/sniim_pesca.csv
 
 import argparse
@@ -220,7 +220,8 @@ def ejecutar_pipeline_sintetico(args: argparse.Namespace) -> None:
         )
 
         _imprimir_resumen_auditoria(pg_conn)
-
+        # Confirmar todos los cambios en PostgreSQL antes de cerrar la sesión
+        pg_conn.commit()
     finally:
         pg_conn.close()
         neo4j_driver.close()
@@ -255,6 +256,8 @@ def ejecutar_ingesta_csv(args: argparse.Namespace) -> None:
             resumen = pg_loader.cargar_lotes_y_reportes(lotes)
             log.info("Estadísticas de mapeo CSV: %s | Cargados: %s", stats, resumen)
 
+        # Confirmar todos los cambios en PostgreSQL antes de cerrar la sesión
+        pg_conn.commit()
     finally:
         pg_conn.close()
 

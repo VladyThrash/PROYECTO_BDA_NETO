@@ -25,7 +25,7 @@ services:
       # Zona horaria para que funciones como NOW() y TIMESTAMPTZ coincidan con México
       TZ: America/Mexico_City
     ports:
-      # Mapea <puerto_host>:<puerto_contenedor>. Si no existe en .env, usa 5432
+      # Mapea <puerto_host>:<puerto_contenedor>. Si no existe en .env, usa 5433
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       # Volumen administrado por Docker para persistir tablas e índices entre reinicios
@@ -42,7 +42,6 @@ services:
       retries: 10
     networks:
       - neto_net
-
 
   # Base de Datos Orientada a Grafos (Neo4j 5 Community + APOC + GDS)
   neo4j:
@@ -82,7 +81,6 @@ services:
     networks:
       - neto_net
 
-  
   # Backend Unificado: API REST + Interfaz Web (Spring Boot)
   backend:
     build:
@@ -96,7 +94,7 @@ services:
       - "${API_PORT:-8080}:8080"
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
-      # Dentro de la red Docker, los hosts son los nombres de servicio ("postgres" y "neo4j"),
+      # Dentro de la red Docker, los hosts son los nombres de servicio ("postgres", "neo4j", "ml_service"),
       # no "localhost", ya que cada contenedor tiene su propia interfaz de red
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -104,6 +102,7 @@ services:
       SPRING_NEO4J_URI: bolt://neo4j:7687
       SPRING_NEO4J_AUTHENTICATION_USERNAME: ${NEO4J_USER}
       SPRING_NEO4J_AUTHENTICATION_PASSWORD: ${NEO4J_PASSWORD}
+      ML_SERVICE_URL: http://ml_service:8000
       JWT_SECRET: ${JWT_SECRET}
       TZ: America/Mexico_City
     depends_on:
@@ -116,13 +115,47 @@ services:
     networks:
       - neto_net
 
+  # Servicio de Inferencia ML (FastAPI - Estimación Cuantílica de Precios)
+  ml_service:
+    build:
+      context: ./scripts/ml
+      dockerfile: Dockerfile
+    container_name: neto_ml
+    restart: unless-stopped
+    environment:
+      # Conexión interna por red Docker hacia PostgreSQL
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Ruta del artefacto serializado dentro del contenedor
+      MODEL_PATH: /app/artifacts/modelo_precios.joblib
+    volumes:
+      # Volumen compartido: permite actualizar el .joblib al reentrenar sin reconstruir la imagen
+      - ./scripts/ml/artifacts:/app/artifacts
+    ports:
+      # Expone la API al host (Swagger UI disponible en http://localhost:8000/docs)
+      - "${ML_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        # Espera a que PostgreSQL acepte conexiones antes de levantar FastAPI
+        condition: service_healthy
+    healthcheck:
+      # Verifica /health usando urllib nativo (evita instalar curl en python:3.12-slim)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - neto_net
 
 # Volúmenes Persistentes (Gestionados por Docker Engine)
 volumes:
   postgres_data:
   neo4j_data:
   neo4j_logs:
-
 
 # Red Virtual Privada (Aislamiento y Resolución DNS entre contenedores)
 networks:

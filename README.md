@@ -19,12 +19,13 @@ Sistema con arquitectura de **persistencia políglota** que combina **PostgreSQL
 ```text
 .
 ├── data/
-│   ├── generators/        # Scripts generadores de datos sintéticos (.py)
-│   └── samples/           # Conjuntos de datos de muestra ligeros (.csv, .json)
+|   ├── main.py            # Orquestador ETL desacoplado para la población de la capa de persistencia (sinteticos e historicos) 
+│   ├── extractors/        # Scripts generadores de datos sintéticos mediante semillas y de carga mediante .csv
+│   └── loaders/           # Cargadores de datos a la capa de persistancia mediante los drivers de Postgres y Neo4j
 ├── doc/                   # Documento técnico (PDF), diccionario de datos y diagramas
 ├── scripts/
 │   ├── neo4j/             # Restricciones, índices y consultas Cypher (.cypher)
-│   ├── pipelines/         # Scripts de carga y sincronización de datos (.py)
+│   ├── ml/                # Scripts manejadores microservicio de estimacion cuantílica de precios con FastAPI y Sklearn
 │   └── postgres/          # Esquemas DDL, vistas y consultas avanzadas (.sql)
 ├── src/
 │   ├── android/           # Proyecto cliente móvil en Android Studio

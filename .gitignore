@@ -40,6 +40,7 @@ __pycache__/
 venv/
 .venv/
 .ipynb_checkpoints/
+scripts/ml/artifacts/*.joblib
 
 # Datasets pesados y respaldos locales (data/)
 data/raw/
