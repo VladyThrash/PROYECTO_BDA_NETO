@@ -1,0 +1,23 @@
+# Patrón ETL desacoplado (Extractores --> Cargadores): Separar la fuente de datos de la lógica de inserción permite poblar el 
+# sistema con datos sintéticos y conectar después archivos CSV oficiales (CONAPESCA o SNIIM) sin modificar las rutinas que escriben 
+# en PostgreSQL y Neo4j.
+
+# Generar un entorno virtual y descargar las siguientes dependencias:
+# python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+
+# Drivers de bases de datos políglotas
+psycopg[binary]>=3.2.0
+neo4j>=5.25.0
+
+# Configuración y variables de entorno
+python-dotenv>=1.0.1
+
+# Generación de datos sintéticos y simulación estadística
+Faker>=30.0.0
+numpy>=2.0.0
+
+# Manipulación tabular (preparado para futura ingesta de CSV oficiales)
+pandas>=2.2.0
+
+# Solucionar Hash
+bcrypt>=4.2.0

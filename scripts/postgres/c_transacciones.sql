@@ -229,7 +229,7 @@ BEGIN
     -- Aceptar o rechazar la membresia dado p_aprobar aplicando un ternario
     UPDATE membresia_cooperativa
     SET aprobado_por = p_id_coop_admin,
-        estado_solicitud = CASE WHEN p_aprobar THEN 'verificada' ELSE 'rechazada' END,
+        estado_solicitud = (CASE WHEN p_aprobar THEN 'verificada' ELSE 'rechazada' END)::estado_aprobacion_enum,
         fecha_resolucion = NOW()
     WHERE id_membresia = p_id_membresia;
 END;

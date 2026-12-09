@@ -26,7 +26,7 @@ services:
       TZ: America/Mexico_City
     ports:
       # Mapea <puerto_host>:<puerto_contenedor>. Si no existe en .env, usa 5432
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       # Volumen administrado por Docker para persistir tablas e índices entre reinicios
       - postgres_data:/var/lib/postgresql/data

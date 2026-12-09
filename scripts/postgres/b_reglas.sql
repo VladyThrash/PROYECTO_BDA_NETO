@@ -303,10 +303,10 @@ EXECUTE FUNCTION fun_lote_controlar_actualizacion();
 -- Cierre de ventanas y control de anomalías (Entidad: reporte_precio)
 
 -- Validar la inserción de un reporte de precio y su suscripción a un lote valido.
-CREATE OR REPLACE FUNCTION fun_reporte_precio_procesar_insercion()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $$
+CREATE OR REPLACE FUNCTION public.fun_reporte_precio_procesar_insercion()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
 DECLARE
     -- Umbrales provisionales (se ajustarán al integrar pesos de Neo4j)
     c_trust_min_aprobado CONSTANT NUMERIC(5, 4) := 0.3500;
@@ -319,7 +319,6 @@ DECLARE
     v_estado_lote estado_lote_enum;
     v_vida_util INT;
     v_trust_score NUMERIC(5, 4);
-    v_precio_est precio_estimado_type;
     v_p25 NUMERIC(10, 2);
     v_p75 NUMERIC(10, 2);
 BEGIN
@@ -379,19 +378,17 @@ BEGIN
     -- Clasificación automática si no fue forzada explícitamente
     IF NEW.estado_validacion IS NULL THEN
         -- Obtenemos el precio estimado para el lote sobre el que se aplica el reporte
-        SELECT precio_estimado INTO v_precio_est
+        SELECT (precio_estimado).p25, (precio_estimado).p75
+        INTO v_p25, v_p75
         FROM estimacion_mercado
         WHERE id_lote = NEW.id_lote
         ORDER BY fecha_hora_calculo DESC
         LIMIT 1;
 
         -- Caso Cold Start (sin estimación previa de ML para el lote)
-        IF v_precio_est IS NULL THEN
+        IF NOT FOUND OR v_p25 IS NULL OR v_p75 IS NULL THEN
             NEW.estado_validacion := 'sombra';
         ELSE
-            v_p25 := (v_precio_est).p25;
-            v_p75 := (v_precio_est).p75;
-
             -- Se aplican los pesos temporales para ver que tanto se desvia el precio reportado del precio estimado
             IF NEW.precio_unitario_cierre < (v_p25 * (1.0 - c_margen_sombra_pct))
                OR NEW.precio_unitario_cierre > (v_p75 * (1.0 + c_margen_sombra_pct)) THEN
@@ -408,7 +405,7 @@ BEGIN
 
     RETURN NEW;
 END;
-$$;
+$function$;
 
 DROP TRIGGER IF EXISTS trg_reporte_precio_procesar_insercion ON reporte_precio;
 CREATE TRIGGER trg_reporte_precio_procesar_insercion

@@ -22,7 +22,7 @@ BEGIN
             'NETO',
             'admin@neto.mx',
             '2290000000',
-            -- Hash BCrypt de prueba ('AdminNeto2026!')
+            -- Hash BCrypt de prueba ('password')
             '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
             'AUD-NETO-VER-001',
             v_admin_id
