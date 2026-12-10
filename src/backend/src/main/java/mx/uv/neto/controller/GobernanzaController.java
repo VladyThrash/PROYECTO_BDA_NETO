@@ -2,6 +2,7 @@ package mx.uv.neto.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import mx.uv.neto.dto.GobernanzaDtos;
 import mx.uv.neto.dto.GobernanzaDtos.AvalResponse;
 import mx.uv.neto.dto.GobernanzaDtos.CooperativaResponse;
 import mx.uv.neto.dto.GobernanzaDtos.EmitirAvalRequest;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 import java.util.List;
 
@@ -126,5 +128,50 @@ public class GobernanzaController {
     @PreAuthorize("hasRole('SYS_ADMIN')")
     public ResponseEntity<RecalculoTrustResponse> recalcularTrustScores() {
         return ResponseEntity.ok(gobernanzaService.recalcularTrustScoresGds());
+    }
+
+    // Lista todas las cooperativas y su responsable COOP_ADMIN asignado
+    @GetMapping("/admin/cooperativas")
+    @PreAuthorize("hasRole('SYS_ADMIN')")
+    public ResponseEntity<List<GobernanzaDtos.CooperativaAdminResponse>> listarCooperativasAdmin() {
+        return ResponseEntity.ok(gobernanzaService.listarCooperativasParaAdmin());
+    }
+
+    // Valida o rechaza una cooperativa y otorga/revoca el rol COOP_ADMIN al usuario responsable
+    @PatchMapping("/admin/cooperativas/{idCooperativa}/validar")
+    @PreAuthorize("hasRole('SYS_ADMIN')")
+    public ResponseEntity<GobernanzaDtos.CooperativaAdminResponse> validarCoopAdmin(
+            @PathVariable Integer idCooperativa,
+            @Valid @RequestBody GobernanzaDtos.ValidarCoopAdminRequest request) {
+        return ResponseEntity.ok(gobernanzaService.validarCooperativaYAdmin(idCooperativa, request));
+    }
+
+    // Consulta la ficha general del productor autenticado
+    @GetMapping("/productor/perfil")
+    @PreAuthorize("hasRole('PRODUCER')")
+    public ResponseEntity<GobernanzaDtos.PerfilProductorResumenResponse> obtenerPerfilProductor(
+            @AuthenticationPrincipal UsuarioPrincipal principal
+    ) {
+        return ResponseEntity.ok(gobernanzaService.obtenerResumenPerfilProductor(principal.idUsuario()));
+    }
+
+    // Lista los miembros verificados de la cooperativa administrada por el COOP_ADMIN
+    @GetMapping("/cooperativas/miembros")
+    @PreAuthorize("hasRole('COOP_ADMIN')")
+    public ResponseEntity<List<GobernanzaDtos.MembresiaResponse>> listarMiembrosCooperativa(
+            @AuthenticationPrincipal UsuarioPrincipal principal
+    ) {
+        return ResponseEntity.ok(gobernanzaService.listarMiembrosCooperativa(principal.idUsuario()));
+    }
+
+    // Desafilia a un miembro verificado de la cooperativa
+    @DeleteMapping("/cooperativas/membresias/{idMembresia}")
+    @PreAuthorize("hasRole('COOP_ADMIN')")
+    public ResponseEntity<Void> desafiliarMiembro(
+            @AuthenticationPrincipal UsuarioPrincipal principal,
+            @PathVariable Integer idMembresia
+    ) {
+        gobernanzaService.desafiliarMiembroCooperativa(principal.idUsuario(), idMembresia);
+        return ResponseEntity.noContent().build();
     }
 }

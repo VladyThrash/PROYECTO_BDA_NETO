@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 // CONTRATOS DE ENTRADA Y SALIDA PARA PERFIL PRODUCTIVO, COOPERATIVAS Y AUDITORÍA
 public final class GobernanzaDtos {
@@ -115,6 +116,41 @@ public final class GobernanzaDtos {
             BigDecimal trustScoreMinimo,
             BigDecimal trustScoreMaximo,
             OffsetDateTime ejecutadoEn
+    ) {
+    }
+
+    // Vista administrativa de cooperativas y responsables COOP_ADMIN para validación por SYS_ADMIN
+    public record CooperativaAdminResponse(
+            Integer idCooperativa,
+            String codigoRegistroOficial,
+            String nombreCooperativa,
+            String rfc,
+            String estadoValidacion,
+            Integer idUsuarioAdmin,
+            String nombreAdmin,
+            String correoAdmin
+    ) {
+    }
+
+    // Solicitud de SYS_ADMIN para validar o rechazar una cooperativa y su COOP_ADMIN
+    public record ValidarCoopAdminRequest(
+            @NotBlank(message = "El estado es obligatorio (verificada o rechazada)")
+            String nuevoEstado,
+            Integer idUsuarioAdmin
+    ) {
+    }
+
+    // Ficha general del perfil productivo y afiliación actual
+    public record PerfilProductorResumenResponse(
+            Integer idUsuario,
+            String nombreCompleto,
+            String correoElectronico,
+            boolean esIndependiente,
+            BigDecimal trustScore,
+            Integer idCooperativa,
+            String nombreCooperativa,
+            String codigoRegistroCooperativa,
+            List<ProductoPerfilResponse> productos
     ) {
     }
 }

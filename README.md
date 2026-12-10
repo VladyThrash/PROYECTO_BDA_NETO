@@ -42,6 +42,7 @@ Sistema con arquitectura de **persistencia políglota** que combina **PostgreSQL
 │           │   ├── security/      # JwtAuthenticationFilter, JwtService, UsuarioPrincipal
 │           │   └── service/       # AuthService, MercadoService, GobernanzaService
 │           └── resources/
+|               ├── static/        # Archivos HTML-CSS-JS para el manejo de la interfaz Web
 │               └── application.yml
 ├── .env.example               # Plantilla de variables de entorno
 ├── .gitignore                 # Exclusiones de secretos, compilados y datasets pesados
@@ -122,17 +123,23 @@ Toda la infraestructura del servidor (**PostgreSQL / PostGIS**, **Neo4j**, **Mic
 | `GET` | `/api/auth/me` | JWT | Obtiene perfil, roles y `trust_score` del usuario autenticado | PostgreSQL |
 | `GET` | `/api/catalogos/productos` | Público | Lista productos activos, categoría y unidad de medida | PostgreSQL |
 | `GET` | `/api/catalogos/regiones` | Público | Lista microrregiones y coordenadas de su centroide | PostgreSQL |
-| `GET` | `/api/ofertas` | Público | Consulta ofertas activas con filtros de producto, región, confianza y radio PostGIS (`lat`, `lon`, `radioKm`) | PostgreSQL / PostGIS |
+| `GET` | `/api/ofertas/resumen` | Público | Consulta precios promedio `(P25, P50, P75)`, volumen y tendencia agregados por producto y región | PostgreSQL |
+| `GET` | `/api/ofertas` | `SYS_ADMIN` | Auditoría detallada de lotes activos con filtros de producto, región, confianza y radio PostGIS (`lat`, `lon`, `radioKm`) | PostgreSQL / PostGIS |
 | `POST` | `/api/lotes` | `PRODUCER` | Publica un lote nuevo y calcula su banda cuantílica `(p25, p50, p75)` | PostgreSQL + ML |
 | `GET` | `/api/lotes/mios` | `PRODUCER` | Lista los lotes publicados por el productor y su última estimación | PostgreSQL |
 | `POST` | `/api/reportes` | `PRODUCER` | Registra cierre de venta; triggers SQL clasifican (`aprobado`, `sombra`, `cuarentena`) y descuentan inventario | PostgreSQL |
+| `GET` | `/api/productor/perfil` | `PRODUCER` | Consulta ficha general del productor, condición de afiliación y productos autorizados | PostgreSQL |
 | `POST` | `/api/productores/productos` | `PRODUCER` | Habilita un producto en el perfil productivo y sincroniza relación `(:Productor)-[:PRODUCE]->(:Producto)` | PostgreSQL + Neo4j |
-| `GET` | `/api/productores/productos` | `PRODUCER` | Lista los productos autorizados en el perfil del productor | PostgreSQL |
+| `GET` | `/api/productores/productos` | `PRODUCER` | Lista productos autorizados del productor, incluyendo especialidades heredadas de su cooperativa | PostgreSQL |
 | `GET` | `/api/cooperativas` | Público | Lista cooperativas verificadas y conteo de miembros activos | PostgreSQL |
 | `POST` | `/api/cooperativas/membresias` | `PRODUCER` | Solicita afiliación a una cooperativa | PostgreSQL |
 | `GET` | `/api/cooperativas/membresias/pendientes` | `COOP_ADMIN` | Lista solicitudes de ingreso pendientes de la cooperativa administrada | PostgreSQL |
-| `PATCH` | `/api/cooperativas/membresias/{id}` | `COOP_ADMIN` | Aprueba o rechaza membresía y proyecta `(:Productor)-[:AFILIADO_A]->(:Cooperativa)` | PostgreSQL + Neo4j |
+| `PATCH` | `/api/cooperativas/membresias/{id}` | `COOP_ADMIN` | Aprueba o rechaza membresía, hereda especialidades y proyecta `(:Productor)-[:AFILIADO_A]->(:Cooperativa)` | PostgreSQL + Neo4j |
+| `GET` | `/api/cooperativas/miembros` | `COOP_ADMIN` | Lista el padrón de miembros verificados de la cooperativa administrada | PostgreSQL |
+| `DELETE` | `/api/cooperativas/membresias/{id}` | `COOP_ADMIN` | Desafilia a un miembro de la cooperativa y actualiza su estado y grafo | PostgreSQL + Neo4j |
 | `POST` | `/api/cooperativas/avales` | `PRODUCER` | Registra aval comunitario `(:Productor)-[:AVALADO_POR]->(:Productor)` | PostgreSQL + Neo4j |
+| `GET` | `/api/admin/cooperativas` | `SYS_ADMIN` | Lista cooperativas pendientes y verificadas junto con su `COOP_ADMIN` designado | PostgreSQL |
+| `PATCH` | `/api/admin/cooperativas/{id}/validar` | `SYS_ADMIN` | Valida o rechaza una cooperativa y asigna el rol `COOP_ADMIN` al directivo | PostgreSQL + Neo4j |
 | `GET` | `/api/admin/reportes/cuarentena` | `SYS_ADMIN` | Lista reportes retenidos en cuarentena para auditoría | PostgreSQL |
 | `PATCH` | `/api/admin/reportes/{id}` | `SYS_ADMIN` | Dictamina un reporte en cuarentena (`aprobado` o `sombra`) | PostgreSQL |
 | `POST` | `/api/admin/trust-scores/recalcular` | `SYS_ADMIN` | Ejecuta PageRank sembrado en `:Cooperativa` (GDS) y sincroniza `trust_score` | Neo4j GDS + PostgreSQL |

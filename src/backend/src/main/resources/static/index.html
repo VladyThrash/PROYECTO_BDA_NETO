@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NETO · Mercado Agropecuario</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="container topbar-inner">
+        <div class="brand">
+            <span class="brand-badge">NETO</span>
+            <h1>Elimina Tarifas Oportunistas</h1>
+        </div>
+
+        <div class="topbar-actions">
+            <button type="button" id="btnSaludPoliglota" class="health-pill" title="Estado del sistema">
+                <span class="dot dot-loading" id="healthDot"></span>
+                <span id="healthLabel">Sistema</span>
+            </button>
+
+            <div id="guestActions" class="auth-buttons">
+                <button type="button" class="btn btn-ghost btn-sm" id="btnAbrirLogin">Entrar</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnAbrirRegistro">Registro</button>
+            </div>
+
+            <div id="userProfileBar" class="user-bar hidden">
+                <div class="user-meta">
+                    <strong id="userDisplayName">Productor</strong>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnLogout">Salir</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="navbar">
+        <div class="container nav-tabs">
+            <button type="button" class="nav-tab active" data-view="mercado">Mercado</button>
+            <button type="button" class="nav-tab hidden" data-view="productor" id="tabProductor">Mi Producción</button>
+            <button type="button" class="nav-tab hidden" data-view="cooperativa" id="tabCooperativa">Cooperativa</button>
+            <button type="button" class="nav-tab hidden" data-view="auditoria" id="tabAuditoria">Auditoría</button>
+        </div>
+    </nav>
+</header>
+
+<section id="saludDrawer" class="salud-drawer hidden">
+    <div class="container salud-grid" id="saludDetalle"></div>
+</section>
+
+<main class="container main-content">
+
+    <!-- VISTA 1: MERCADO -->
+    <section id="view-mercado" class="view-section">
+        <div class="section-header">
+            <h2>Precios de Referencia</h2>
+            <span class="counter-badge" id="contadorResumen">0 plazas</span>
+        </div>
+
+        <form id="formFiltrosMercado" class="card filter-panel">
+            <div class="filter-grid">
+                <div class="form-group">
+                    <label for="filtroProducto">Producto</label>
+                    <select id="filtroProducto">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="filtroRegion">Región</label>
+                    <select id="filtroRegion">
+                        <option value="">Todas</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="filtroConfianza">Trust mín. · <strong id="valorConfianza">0.00</strong></label>
+                    <input type="range" id="filtroConfianza" min="0" max="1" step="0.05" value="0">
+                </div>
+
+                <div class="form-group admin-only-filter hidden">
+                    <label for="filtroRadioKm">Radio (km)</label>
+                    <input type="number" id="filtroRadioKm" min="1" max="500" step="1" placeholder="25">
+                </div>
+
+                <div class="form-group admin-only-filter hidden">
+                    <label for="filtroLat">Latitud</label>
+                    <input type="number" id="filtroLat" step="any" placeholder="19.1738">
+                </div>
+
+                <div class="form-group admin-only-filter hidden">
+                    <label for="filtroLon">Longitud</label>
+                    <input type="number" id="filtroLon" step="any" placeholder="-96.1342">
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button type="button" class="btn btn-outline btn-sm admin-only-filter hidden" id="btnUsarGps">GPS</button>
+                <button type="button" class="btn btn-outline btn-sm admin-only-filter hidden" id="btnCentroideRegion">Centroide</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnLimpiarFiltros">Limpiar</button>
+                <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+            </div>
+        </form>
+
+        <div id="resumenDestacado" class="summary-callout hidden"></div>
+
+        <div class="legend-bar">
+            <span><i class="swatch swatch-low"></i> P25 · Piso</span>
+            <span><i class="swatch swatch-fair"></i> P50 · Mediana</span>
+            <span><i class="swatch swatch-high"></i> P75 · Techo</span>
+        </div>
+
+        <div id="resumenProductosGrid" class="cards-grid"></div>
+
+        <p id="avisoPrivacidadProducer" class="privacy-note">
+            Precios agregados por plaza para evitar distorsiones de mercado.
+        </p>
+
+        <div id="seccionLotesDetallados" class="subsection hidden">
+            <div class="section-header">
+                <h3>Lotes Activos</h3>
+                <span class="counter-badge" id="contadorOfertas">0 lotes</span>
+            </div>
+            <div id="ofertasGrid" class="cards-grid"></div>
+        </div>
+
+        <div class="subsection">
+            <h3>Cooperativas Verificadas</h3>
+            <div id="cooperativasGrid" class="coop-grid"></div>
+        </div>
+    </section>
+
+    <!-- VISTA 2: MI PRODUCCIÓN -->
+    <section id="view-productor" class="view-section hidden">
+        <div class="card profile-strip" id="cardPerfilProductor">
+            <div class="section-header">
+                <h3>Perfil Productivo</h3>
+                <span class="status-tag" id="perfilCondicionBadge">Cargando...</span>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-label">ID</span>
+                    <strong id="perfilIdUsuario">--</strong>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Productor</span>
+                    <strong id="perfilNombreCompleto">--</strong>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Cooperativa</span>
+                    <strong id="perfilCooperativa">--</strong>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">TrustScore</span>
+                    <strong id="perfilTrustScore">--</strong>
+                </div>
+            </div>
+
+            <div class="profile-products">
+                <span class="stat-label">Productos autorizados</span>
+                <div id="perfilProductosLista" class="chip-list">
+                    <span>--</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="two-col-grid">
+            <div class="card">
+                <h3>Publicar Lote</h3>
+                <form id="formNuevoLote" class="stack-form">
+                    <div class="form-group">
+                        <label for="loteProducto">Producto</label>
+                        <select id="loteProducto" required></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="loteRegion">Región</label>
+                        <select id="loteRegion" required></select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="loteCantidad">Cantidad</label>
+                            <input type="number" id="loteCantidad" min="0.01" step="0.01" required placeholder="120">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="loteFechaCosecha">Fecha</label>
+                            <input type="datetime-local" id="loteFechaCosecha" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-sm">Publicar</button>
+                </form>
+
+                <div id="resultadoEstimacionLote" class="alert-box hidden"></div>
+            </div>
+
+            <div class="stack-column">
+                <div class="card">
+                    <h3>Habilitar Producto</h3>
+                    <form id="formAgregarProducto" class="stack-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="selectProductoPerfil">Producto</label>
+                                <select id="selectProductoPerfil" required></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="capacidadJornada">Capacidad / jornada</label>
+                                <input type="number" id="capacidadJornada" min="0.01" step="0.01" placeholder="250">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-outline btn-sm">Agregar</button>
+                    </form>
+                    <div id="misProductosLista" class="chip-list"></div>
+                </div>
+
+                <div class="card">
+                    <h3>Afiliación</h3>
+                    <form id="formSolicitarMembresia" class="inline-form">
+                        <select id="selectCooperativaMembresia" required></select>
+                        <button type="submit" class="btn btn-outline btn-sm">Solicitar</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>Aval Comunitario</h3>
+                    <form id="formOtorgarAval" class="inline-form">
+                        <input type="number" id="avalIdProductor" min="1" required placeholder="ID productor">
+                        <button type="submit" class="btn btn-outline btn-sm">Avalar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="subsection">
+            <h3>Mis Lotes</h3>
+            <div id="misLotesGrid" class="cards-grid"></div>
+        </div>
+    </section>
+
+    <!-- VISTA 3: COOPERATIVA (COOP_ADMIN) -->
+    <section id="view-cooperativa" class="view-section hidden">
+        <div class="card">
+            <div class="section-header">
+                <h3>Solicitudes Pendientes</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnRefrescarMembresias">Actualizar</button>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Productor</th>
+                        <th>Cooperativa</th>
+                        <th>Fecha</th>
+                        <th>Acción</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tablaMembresiasBody">
+                    <tr><td colspan="5">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="section-header">
+                <h3>Miembros Activos</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnRefrescarMiembrosCoop">Actualizar</button>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Productor</th>
+                        <th>Cooperativa</th>
+                        <th>Ingreso</th>
+                        <th>Acción</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tablaMiembrosCoopBody">
+                    <tr><td colspan="5">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- VISTA 4: AUDITORÍA (SYS_ADMIN) -->
+    <section id="view-auditoria" class="view-section hidden">
+        <div class="card">
+            <div class="section-header">
+                <h3>Cooperativas y Directivos</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnRefrescarCoopsAdmin">Actualizar</button>
+            </div>
+
+            <form id="formAsignarCoopAdmin" class="inline-form">
+                <select id="adminCoopSelect" required></select>
+                <input type="number" id="adminCoopIdUsuario" min="1" required placeholder="ID usuario">
+                <button type="submit" class="btn btn-primary btn-sm">Asignar COOP_ADMIN</button>
+            </form>
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Cooperativa</th>
+                        <th>Registro</th>
+                        <th>COOP_ADMIN</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tablaCoopsAdminBody">
+                    <tr><td colspan="6">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="section-header">
+                <h3>Cuarentena</h3>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnRefrescarCuarentena">Actualizar</button>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Lote</th>
+                        <th>Productor</th>
+                        <th>Precio vs ML</th>
+                        <th>Cant.</th>
+                        <th>Dictamen</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tablaCuarentenaBody">
+                    <tr><td colspan="6">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card inline-between">
+            <div>
+                <h3>TrustRank · Neo4j GDS</h3>
+                <span id="resultadoTrustGds" class="offer-region">Sincroniza puntajes de confianza en PostgreSQL.</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnRecalcularTrust">Recalcular</button>
+        </div>
+    </section>
+</main>
+
+<!-- MODAL AUTH -->
+<div id="authModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+        <div class="modal-header">
+            <div class="modal-tabs">
+                <button type="button" class="modal-tab active" data-auth-tab="login">Entrar</button>
+                <button type="button" class="modal-tab" data-auth-tab="registro">Registro</button>
+            </div>
+            <button type="button" class="btn-close" id="btnCerrarAuth">&times;</button>
+        </div>
+
+        <form id="formLogin" class="stack-form">
+            <div class="form-group">
+                <label for="loginCorreo">Correo</label>
+                <input type="email" id="loginCorreo" required placeholder="usuario@neto.mx">
+            </div>
+            <div class="form-group">
+                <label for="loginPassword">Contraseña</label>
+                <input type="password" id="loginPassword" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Continuar</button>
+        </form>
+
+        <form id="formRegistro" class="stack-form hidden">
+            <div class="form-group">
+                <label for="regNombre">Nombre(s)</label>
+                <input type="text" id="regNombre" maxlength="60" required placeholder="José Luis">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="regPaterno">Apellido paterno</label>
+                    <input type="text" id="regPaterno" maxlength="60" required placeholder="Hernández">
+                </div>
+                <div class="form-group">
+                    <label for="regMaterno">Apellido materno</label>
+                    <input type="text" id="regMaterno" maxlength="60" placeholder="Cruz">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="regCorreo">Correo</label>
+                <input type="email" id="regCorreo" maxlength="150" required placeholder="productor@neto.mx">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="regTelefono">Teléfono</label>
+                    <input type="tel" id="regTelefono" maxlength="20" required placeholder="2291234567">
+                </div>
+                <div class="form-group">
+                    <label for="regPassword">Contraseña</label>
+                    <input type="password" id="regPassword" minlength="8" maxlength="72" required placeholder="Mín. 8 caracteres">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Crear cuenta</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL CIERRE -->
+<div id="cierreModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>Registrar Cierre</h3>
+            <button type="button" class="btn-close" id="btnCerrarCierre">&times;</button>
+        </div>
+        <p class="modal-subtitle" id="cierreLoteInfo"></p>
+        <form id="formRegistrarCierre" class="stack-form">
+            <input type="hidden" id="cierreIdLote">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="cierreCantidad">Cantidad vendida</label>
+                    <input type="number" id="cierreCantidad" min="0.01" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label for="cierrePrecioUnitario">Precio unitario (MXN)</label>
+                    <input type="number" id="cierrePrecioUnitario" min="0.01" step="0.01" required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Confirmar Cierre</button>
+        </form>
+    </div>
+</div>
+
+<div id="toastContainer" class="toast-container"></div>
+
+<script type="module" src="/js/api.js"></script>
+<script type="module" src="/js/mercado.js"></script>
+<script type="module" src="/js/productor.js"></script>
+<script type="module" src="/js/admin.js"></script>
+</body>
+</html>

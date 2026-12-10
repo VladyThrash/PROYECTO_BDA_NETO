@@ -14,6 +14,9 @@ import mx.uv.neto.dto.GobernanzaDtos.ResolverMembresiaRequest;
 import mx.uv.neto.dto.GobernanzaDtos.ResolverReporteRequest;
 import mx.uv.neto.dto.GobernanzaDtos.SolicitudMembresiaRequest;
 import mx.uv.neto.dto.MercadoDtos.ReportePrecioResponse;
+import mx.uv.neto.dto.GobernanzaDtos.CooperativaAdminResponse;
+import mx.uv.neto.dto.GobernanzaDtos.ValidarCoopAdminRequest;
+import mx.uv.neto.dto.GobernanzaDtos.PerfilProductorResumenResponse;
 import org.neo4j.driver.Driver;
 import org.neo4j.driver.Values;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -106,21 +109,45 @@ public class GobernanzaService {
         );
     }
 
-    // Lista los productos autorizados en el perfil productivo del usuario
+    // Lista productos habilitados directamente por el productor + especialidades de su cooperativa verificada
     @Transactional(readOnly = true)
     public List<ProductoPerfilResponse> listarProductosDePerfil(Integer idUsuario) {
         return jdbcClient.sql("""
+                WITH productos_habilitados AS (
+                    SELECT
+                        pp.id_producto,
+                        pp.capacidad_maxima_jornada,
+                        pp.fecha_alta
+                    FROM productor_producto pp
+                    WHERE pp.id_usuario = :idUsuario
+
+                    UNION
+
+                    SELECT
+                        ec.id_producto,
+                        NULL::numeric AS capacidad_maxima_jornada,
+                        m.fecha_resolucion AS fecha_alta
+                    FROM membresia_cooperativa m
+                    JOIN especialidad_cooperativa ec ON ec.id_cooperativa = m.id_cooperativa
+                    WHERE m.id_usuario = :idUsuario
+                      AND m.estado_solicitud = CAST('verificada' AS estado_aprobacion_enum)
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM productor_producto pp2
+                          WHERE pp2.id_usuario = :idUsuario
+                            AND pp2.id_producto = ec.id_producto
+                      )
+                )
                 SELECT
-                    pp.id_usuario,
-                    pp.id_producto,
+                    :idUsuario AS id_usuario,
+                    p.id_producto,
                     p.nombre_producto,
                     p.unidad_medida::text AS unidad_medida,
-                    pp.capacidad_maxima_jornada,
-                    pp.fecha_alta
-                FROM productor_producto pp
-                JOIN producto p ON p.id_producto = pp.id_producto
-                WHERE pp.id_usuario = :idUsuario
-                ORDER BY p.nombre_producto
+                    ph.capacidad_maxima_jornada,
+                    ph.fecha_alta
+                FROM productos_habilitados ph
+                JOIN producto p ON p.id_producto = ph.id_producto
+                ORDER BY p.nombre_producto ASC
                 """)
                 .param("idUsuario", idUsuario)
                 .query((rs, rowNum) -> new ProductoPerfilResponse(
@@ -253,6 +280,17 @@ public class GobernanzaService {
         MembresiaResponse resuelta = obtenerMembresiaPorId(idMembresia);
 
         if ("verificada".equals(estadoNormalizado)) {
+            jdbcClient.sql("""
+                    INSERT INTO productor_producto (id_usuario, id_producto)
+                    SELECT m.id_usuario, ec.id_producto
+                    FROM membresia_cooperativa m
+                    JOIN especialidad_cooperativa ec ON ec.id_cooperativa = m.id_cooperativa
+                    WHERE m.id_membresia = :idMembresia
+                    ON CONFLICT (id_usuario, id_producto) DO NOTHING
+                    """)
+                    .param("idMembresia", idMembresia)
+                    .update();
+
             try (var session = neo4jDriver.session()) {
                 session.run("""
                         MERGE (p:Productor {id_usuario: $idUsuario})
@@ -584,5 +622,323 @@ public class GobernanzaService {
     }
 
     private record ScoreCrudo(Integer idUsuario, double score) {
+    }
+
+    // Lista únicamente las cooperativas pendientes de validación junto con su solicitante COOP_ADMIN
+    @Transactional(readOnly = true)
+    public List<CooperativaAdminResponse> listarCooperativasParaAdmin() {
+        return jdbcClient.sql("""
+                SELECT
+                    c.id_cooperativa,
+                    c.codigo_registro_oficial,
+                    c.nombre_cooperativa,
+                    c.rfc,
+                    c.estado_validacion::text AS estado_validacion,
+                    ca.id_usuario AS id_usuario_admin,
+                    NULLIF(CONCAT_WS(' ', (u.nombre_usuario).nombre, (u.nombre_usuario).apellido_paterno, (u.nombre_usuario).apellido_materno), '') AS nombre_admin,
+                    u.correo_electronico AS correo_admin
+                FROM cooperativa c
+                LEFT JOIN coop_admin ca
+                       ON ca.id_cooperativa = c.id_cooperativa
+                LEFT JOIN usuario u
+                       ON u.id_usuario = ca.id_usuario
+                WHERE c.estado_validacion = CAST('pendiente' AS estado_aprobacion_enum)
+                ORDER BY c.id_cooperativa ASC
+                """)
+                .query((rs, rowNum) -> new CooperativaAdminResponse(
+                        rs.getInt("id_cooperativa"),
+                        rs.getString("codigo_registro_oficial"),
+                        rs.getString("nombre_cooperativa"),
+                        rs.getString("rfc"),
+                        rs.getString("estado_validacion"),
+                        rs.getObject("id_usuario_admin", Integer.class),
+                        rs.getString("nombre_admin"),
+                        rs.getString("correo_admin")
+                ))
+                .list();
+    }
+
+    // Dictamina una cooperativa ('verificada' o 'rechazada') respetando el trigger de coop_admin
+    @Transactional
+    public CooperativaAdminResponse validarCooperativaYAdmin(
+            Integer idCooperativa,
+            ValidarCoopAdminRequest req
+    ) {
+        String estadoNormalizado = req.nuevoEstado().trim().toLowerCase(Locale.ROOT);
+        if (!estadoNormalizado.equals("verificada") && !estadoNormalizado.equals("rechazada")) {
+            throw new IllegalArgumentException("El estado debe ser 'verificada' o 'rechazada'.");
+        }
+
+        if ("rechazada".equals(estadoNormalizado)) {
+            // Primero revocar/eliminar directivos pendientes antes de marcar la cooperativa como rechazada
+            jdbcClient.sql("DELETE FROM coop_admin WHERE id_cooperativa = :idCoop")
+                    .param("idCoop", idCooperativa)
+                    .update();
+
+            if (req.idUsuarioAdmin() != null) {
+                jdbcClient.sql("DELETE FROM coop_admin WHERE id_usuario = :idUsuario")
+                        .param("idUsuario", req.idUsuarioAdmin())
+                        .update();
+            }
+
+            int filas = jdbcClient.sql("""
+                    UPDATE cooperativa
+                    SET estado_validacion = CAST('rechazada' AS estado_aprobacion_enum)
+                    WHERE id_cooperativa = :idCoop
+                    """)
+                    .param("idCoop", idCooperativa)
+                    .update();
+
+            if (filas == 0) {
+                throw new IllegalArgumentException("La cooperativa especificada no existe.");
+            }
+        } else {
+            // Al validar: primero activar estado 'verificada' para que el trigger de coop_admin permita la asignación
+            String nombreCooperativa = jdbcClient.sql("""
+                    UPDATE cooperativa
+                    SET estado_validacion = CAST('verificada' AS estado_aprobacion_enum)
+                    WHERE id_cooperativa = :idCoop
+                    RETURNING nombre_cooperativa
+                    """)
+                    .param("idCoop", idCooperativa)
+                    .query(String.class)
+                    .optional()
+                    .orElseThrow(() -> new IllegalArgumentException("La cooperativa especificada no existe."));
+
+            if (req.idUsuarioAdmin() != null) {
+                boolean usuarioExiste = jdbcClient.sql("SELECT COUNT(*) FROM usuario WHERE id_usuario = :id")
+                        .param("id", req.idUsuarioAdmin())
+                        .query(Long.class)
+                        .single() > 0;
+
+                if (!usuarioExiste) {
+                    throw new IllegalArgumentException("El usuario designado como COOP_ADMIN no existe.");
+                }
+
+                int actualizados = jdbcClient.sql("""
+                        UPDATE coop_admin
+                        SET id_cooperativa = :idCoop,
+                            estado_facultad_admin = TRUE
+                        WHERE id_usuario = :idUsuario
+                        """)
+                        .param("idCoop", idCooperativa)
+                        .param("idUsuario", req.idUsuarioAdmin())
+                        .update();
+
+                if (actualizados == 0) {
+                    jdbcClient.sql("""
+                            INSERT INTO coop_admin (id_usuario, id_cooperativa, estado_facultad_admin)
+                            VALUES (:idUsuario, :idCoop, TRUE)
+                            """)
+                            .param("idUsuario", req.idUsuarioAdmin())
+                            .param("idCoop", idCooperativa)
+                            .update();
+                }
+            } else {
+                // Si ya existía un directivo en estado pendiente para esta cooperativa, habilitar su facultad
+                jdbcClient.sql("""
+                        UPDATE coop_admin
+                        SET estado_facultad_admin = TRUE
+                        WHERE id_cooperativa = :idCoop
+                        """)
+                        .param("idCoop", idCooperativa)
+                        .update();
+            }
+
+            // Proyectar nodo ancla (:Cooperativa) en Neo4j
+            try (var session = neo4jDriver.session()) {
+                session.run("""
+                        MERGE (c:Cooperativa {id_cooperativa: $idCoop})
+                        SET c.nombre = $nombreCoop,
+                            c.verificada = true
+                        """, Values.parameters(
+                        "idCoop", idCooperativa,
+                        "nombreCoop", nombreCooperativa
+                ));
+            } catch (Exception ex) {
+                log.warn("No se pudo sincronizar cooperativa verificada en Neo4j: {}", ex.getMessage());
+            }
+        }
+
+        return jdbcClient.sql("""
+                SELECT
+                    c.id_cooperativa,
+                    c.codigo_registro_oficial,
+                    c.nombre_cooperativa,
+                    c.rfc,
+                    c.estado_validacion::text AS estado_validacion,
+                    ca.id_usuario AS id_usuario_admin,
+                    NULLIF(CONCAT_WS(' ', (u.nombre_usuario).nombre, (u.nombre_usuario).apellido_paterno, (u.nombre_usuario).apellido_materno), '') AS nombre_admin,
+                    u.correo_electronico AS correo_admin
+                FROM cooperativa c
+                LEFT JOIN coop_admin ca ON ca.id_cooperativa = c.id_cooperativa
+                LEFT JOIN usuario u ON u.id_usuario = ca.id_usuario
+                WHERE c.id_cooperativa = :idCoop
+                LIMIT 1
+                """)
+                .param("idCoop", idCooperativa)
+                .query((rs, rowNum) -> new CooperativaAdminResponse(
+                        rs.getInt("id_cooperativa"),
+                        rs.getString("codigo_registro_oficial"),
+                        rs.getString("nombre_cooperativa"),
+                        rs.getString("rfc"),
+                        rs.getString("estado_validacion"),
+                        rs.getObject("id_usuario_admin", Integer.class),
+                        rs.getString("nombre_admin"),
+                        rs.getString("correo_admin")
+                ))
+                .single();
+    }
+
+    // Obtiene la ficha general del productor (identidad, afiliación y productos autorizados)
+    @Transactional(readOnly = true)
+    public PerfilProductorResumenResponse obtenerResumenPerfilProductor(Integer idUsuario) {
+        List<ProductoPerfilResponse> productos = listarProductosDePerfil(idUsuario);
+
+        return jdbcClient.sql("""
+                SELECT
+                    u.id_usuario,
+                    CONCAT_WS(' ', (u.nombre_usuario).nombre, (u.nombre_usuario).apellido_paterno, (u.nombre_usuario).apellido_materno) AS nombre_completo,
+                    u.correo_electronico,
+                    pr.es_independiente,
+                    pr.trust_score,
+                    c.id_cooperativa,
+                    c.nombre_cooperativa,
+                    c.codigo_registro_oficial
+                FROM usuario u
+                JOIN producer pr ON pr.id_usuario = u.id_usuario
+                LEFT JOIN membresia_cooperativa m
+                       ON m.id_usuario = u.id_usuario
+                      AND m.estado_solicitud = CAST('verificada' AS estado_aprobacion_enum)
+                LEFT JOIN cooperativa c
+                       ON c.id_cooperativa = m.id_cooperativa
+                WHERE u.id_usuario = :idUsuario
+                LIMIT 1
+                """)
+                .param("idUsuario", idUsuario)
+                .query((rs, rowNum) -> new PerfilProductorResumenResponse(
+                        rs.getInt("id_usuario"),
+                        rs.getString("nombre_completo"),
+                        rs.getString("correo_electronico"),
+                        rs.getBoolean("es_independiente"),
+                        rs.getBigDecimal("trust_score"),
+                        rs.getObject("id_cooperativa", Integer.class),
+                        rs.getString("nombre_cooperativa"),
+                        rs.getString("codigo_registro_oficial"),
+                        productos
+                ))
+                .optional()
+                .orElseThrow(() -> new IllegalStateException("El usuario no cuenta con perfil de productor."));
+    }
+
+    // Lista los socios con membresía verificada en la cooperativa del COOP_ADMIN
+    @Transactional(readOnly = true)
+    public List<MembresiaResponse> listarMiembrosCooperativa(Integer idCoopAdmin) {
+        Integer idCooperativa = obtenerCooperativaDeAdmin(idCoopAdmin);
+
+        return jdbcClient.sql("""
+                SELECT
+                    m.id_membresia,
+                    m.id_usuario,
+                    CONCAT_WS(' ', (u.nombre_usuario).nombre, (u.nombre_usuario).apellido_paterno, (u.nombre_usuario).apellido_materno) AS nombre_productor,
+                    m.id_cooperativa,
+                    c.nombre_cooperativa,
+                    m.estado_solicitud::text AS estado_solicitud,
+                    m.fecha_solicitud,
+                    m.fecha_resolucion
+                FROM membresia_cooperativa m
+                JOIN usuario u ON u.id_usuario = m.id_usuario
+                JOIN cooperativa c ON c.id_cooperativa = m.id_cooperativa
+                WHERE m.id_cooperativa = :idCoop
+                  AND m.estado_solicitud = CAST('verificada' AS estado_aprobacion_enum)
+                ORDER BY nombre_productor ASC
+                """)
+                .param("idCoop", idCooperativa)
+                .query((rs, rowNum) -> new MembresiaResponse(
+                        rs.getInt("id_membresia"),
+                        rs.getInt("id_usuario"),
+                        rs.getString("nombre_productor"),
+                        rs.getInt("id_cooperativa"),
+                        rs.getString("nombre_cooperativa"),
+                        rs.getString("estado_solicitud"),
+                        rs.getObject("fecha_solicitud", OffsetDateTime.class),
+                        rs.getObject("fecha_resolucion", OffsetDateTime.class)
+                ))
+                .list();
+    }
+
+    // Desafilia a un miembro verificado, restablece su independencia y remueve [:AFILIADO_A] en Neo4j
+    @Transactional
+    public void desafiliarMiembroCooperativa(Integer idCoopAdmin, Integer idMembresia) {
+        Integer idCooperativaAdmin = obtenerCooperativaDeAdmin(idCoopAdmin);
+
+        Integer idUsuarioMiembro = jdbcClient.sql("""
+                SELECT id_usuario
+                FROM membresia_cooperativa
+                WHERE id_membresia = :idMembresia
+                  AND id_cooperativa = :idCoop
+                  AND estado_solicitud = CAST('verificada' AS estado_aprobacion_enum)
+                """)
+                .param("idMembresia", idMembresia)
+                .param("idCoop", idCooperativaAdmin)
+                .query(Integer.class)
+                .optional()
+                .orElseThrow(() -> new IllegalStateException("La membresía no existe, no está activa o pertenece a otra cooperativa."));
+
+        // Evita violar fun_coop_admin_validar_facultad() dejando un directivo activo sin membresía
+        Long esDirectivoActivo = jdbcClient.sql("""
+                SELECT COUNT(*)
+                FROM coop_admin
+                WHERE id_usuario = :idUsuario
+                  AND id_cooperativa = :idCoop
+                  AND estado_facultad_admin = TRUE
+                """)
+                .param("idUsuario", idUsuarioMiembro)
+                .param("idCoop", idCooperativaAdmin)
+                .query(Long.class)
+                .single();
+
+        if (esDirectivoActivo > 0) {
+            throw new IllegalStateException("No puedes desafiliar a un directivo activo de la cooperativa; primero revoca su facultad desde SYS_ADMIN.");
+        }
+
+        jdbcClient.sql("""
+                DELETE FROM membresia_cooperativa
+                WHERE id_membresia = :idMembresia
+                  AND id_cooperativa = :idCoop
+                """)
+                .param("idMembresia", idMembresia)
+                .param("idCoop", idCooperativaAdmin)
+                .update();
+
+        jdbcClient.sql("""
+                UPDATE producer
+                SET es_independiente = TRUE
+                WHERE id_usuario = :idUsuario
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM membresia_cooperativa
+                      WHERE id_usuario = :idUsuario
+                        AND estado_solicitud = CAST('verificada' AS estado_aprobacion_enum)
+                  )
+                """)
+                .param("idUsuario", idUsuarioMiembro)
+                .update();
+
+        try (var session = neo4jDriver.session()) {
+            session.run("""
+                    MATCH (p:Productor {id_usuario: $idUsuario})-[r:AFILIADO_A]->(c:Cooperativa {id_cooperativa: $idCoop})
+                    DELETE r
+                    WITH p
+                    OPTIONAL MATCH (p)-[:AFILIADO_A]->(otra:Cooperativa)
+                    WITH p, count(otra) AS totalCoops
+                    SET p.es_independiente = (totalCoops = 0)
+                    """, Values.parameters(
+                    "idUsuario", idUsuarioMiembro,
+                    "idCoop", idCooperativaAdmin
+            ));
+        } catch (Exception ex) {
+            log.warn("No se pudo eliminar relación AFILIADO_A en Neo4j: {}", ex.getMessage());
+        }
     }
 }

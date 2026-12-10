@@ -31,10 +31,20 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Recursos estáticos de la interfaz Web servida desde classpath:/static/
+                        .requestMatchers(HttpMethod.GET,
+                                "/",
+                                "/index.html",
+                                "/css/**",
+                                "/js/**",
+                                "/assets/**",
+                                "/favicon.ico",
+                                "/error"
+                        ).permitAll()
                         // Endpoints públicos de diagnóstico, acceso y consulta abierta de mercado
                         .requestMatchers("/api/sistema/**").permitAll()
                         .requestMatchers("/api/auth/registro", "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/ofertas/**", "/api/catalogos/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/ofertas/resumen", "/api/catalogos/**", "/api/cooperativas").permitAll()
                         // Cualquier otra operación exige token JWT válido
                         .anyRequest().authenticated()
                 )

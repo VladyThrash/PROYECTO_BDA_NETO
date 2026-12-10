@@ -1,0 +1,690 @@
+/* Hoja de estilos principal de NETO
+ * Diseñada con alto contraste para lectura en campo y puerto, visualización
+ * clara de bandas cuantílicas (p25, p50, p75) y distribución responsiva sin frameworks. */
+
+:root {
+    --bg-page: #f4f6f4;
+    --bg-card: #ffffff;
+    --primary: #1b5e3a;
+    --primary-dark: #13442a;
+    --secondary: #0f4c5c;
+    --accent: #e09f3e;
+    --danger: #b42318;
+    --warning: #b54708;
+    --success: #067647;
+    --text-main: #18221d;
+    --text-muted: #526058;
+    --border: #d8e0db;
+    --radius: 10px;
+    --shadow: 0 2px 10px rgba(18, 38, 28, 0.06);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    line-height: 1.5;
+}
+
+.container {
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 0 1rem;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Barra superior y navegación */
+.topbar {
+    background: linear-gradient(135deg, var(--primary-dark), var(--secondary));
+    color: #ffffff;
+    box-shadow: var(--shadow);
+}
+
+.topbar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.brand-badge {
+    background: var(--accent);
+    color: #18221d;
+    font-weight: 800;
+    padding: 0.35rem 0.6rem;
+    border-radius: 6px;
+    letter-spacing: 0.05em;
+}
+
+.brand h1 {
+    font-size: 1.35rem;
+    line-height: 1.1;
+}
+
+.brand p {
+    font-size: 0.8rem;
+    opacity: 0.88;
+}
+
+.topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.health-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.dot-ok { background: #32d583; }
+.dot-warn { background: #fdb022; }
+.dot-err { background: #f97066; }
+.dot-loading { background: #d0d5dd; }
+
+.user-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.user-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+}
+
+.trust-chip, .role-chip {
+    background: rgba(255, 255, 255, 0.18);
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+}
+
+.navbar {
+    background: rgba(0, 0, 0, 0.18);
+}
+
+.nav-tabs {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.nav-tab {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.82);
+    padding: 0.65rem 1rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+}
+
+.nav-tab.active {
+    color: #ffffff;
+    border-bottom-color: var(--accent);
+}
+
+/* Panel diagnóstico políglota */
+.salud-drawer {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 0.9rem 0;
+}
+
+.salud-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+}
+
+.salud-item {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.85rem;
+}
+
+/* Contenido y tarjetas */
+.main-content {
+    padding: 1.5rem 1rem 3rem;
+}
+
+.section-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.section-header h2 {
+    font-size: 1.4rem;
+    color: var(--primary-dark);
+}
+
+.section-header p {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+}
+
+.counter-badge {
+    background: #e6f4ec;
+    color: var(--primary-dark);
+    font-weight: 700;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+}
+
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.15rem;
+    box-shadow: var(--shadow);
+}
+
+.subsection {
+    margin-top: 1.75rem;
+}
+
+.subsection h3 {
+    margin-bottom: 0.85rem;
+    font-size: 1.1rem;
+    color: var(--secondary);
+}
+
+/* Botones y formularios */
+.btn {
+    border: none;
+    border-radius: 7px;
+    padding: 0.55rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.btn-sm {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.82rem;
+}
+
+.btn-block {
+    width: 100%;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background: var(--primary-dark);
+}
+
+.btn-outline {
+    background: #ffffff;
+    color: var(--primary-dark);
+    border: 1px solid var(--primary);
+}
+
+.btn-outline:hover {
+    background: #eef7f2;
+}
+
+.btn-ghost {
+    background: rgba(255, 255, 255, 0.15);
+    color: inherit;
+}
+
+.btn-danger {
+    background: var(--danger);
+    color: #ffffff;
+}
+
+.filter-panel {
+    margin-bottom: 1rem;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.85rem;
+}
+
+.filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.form-group label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+input, select {
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    background: #ffffff;
+}
+
+input:focus, select:focus {
+    outline: 2px solid rgba(27, 94, 58, 0.25);
+    border-color: var(--primary);
+}
+
+.stack-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.inline-form {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.inline-form select {
+    flex: 1;
+}
+
+/* Leyenda y tarjetas de ofertas con banda cuantílica */
+.legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+}
+
+.swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 0.35rem;
+}
+
+.swatch-low { background: var(--danger); }
+.swatch-fair { background: var(--success); }
+.swatch-high { background: var(--warning); }
+
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 1rem;
+}
+
+.offer-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.offer-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.offer-title {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.offer-region {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.status-tag {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.tag-fair { background: #dcfce7; color: #166534; }
+.tag-low { background: #fee4e2; color: #912018; }
+.tag-high { background: #fef0c7; color: #93370d; }
+
+.price-highlight {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--primary-dark);
+}
+
+.price-highlight small {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+/* Barra visual de banda cuantílica [P25 - P50 - P75] */
+.quantile-box {
+    background: #f8faf9;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+}
+
+.quantile-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+}
+
+.quantile-track {
+    position: relative;
+    height: 8px;
+    background: #e4e7ec;
+    border-radius: 999px;
+}
+
+.quantile-range {
+    position: absolute;
+    left: 20%;
+    right: 20%;
+    top: 0;
+    bottom: 0;
+    background: #86efac;
+    border-radius: 999px;
+}
+
+.quantile-marker {
+    position: absolute;
+    top: -4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--secondary);
+    border: 2px solid #ffffff;
+    transform: translateX(-50%);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.offer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    padding-top: 0.6rem;
+}
+
+.coop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 0.85rem;
+}
+
+.two-col-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.15rem;
+}
+
+.stack-column {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.75rem;
+}
+
+.chip {
+    background: #eef7f2;
+    border: 1px solid #b7e4c7;
+    color: var(--primary-dark);
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.alert-box {
+    margin-top: 0.9rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    background: #ecfdf3;
+    border: 1px solid #abefc6;
+    color: #067647;
+    font-size: 0.88rem;
+}
+
+/* Tablas de gobernanza */
+.card-header-flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.85rem;
+}
+
+.gds-banner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    border-left: 5px solid var(--secondary);
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+}
+
+.data-table th, .data-table td {
+    text-align: left;
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.data-table th {
+    background: #f8faf9;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+/* Modales y notificaciones */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 20, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    z-index: 100;
+}
+
+.modal-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 440px;
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.6rem;
+}
+
+.modal-tabs {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.modal-tab {
+    background: none;
+    border: none;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding-bottom: 0.25rem;
+}
+
+.modal-tab.active {
+    color: var(--primary);
+    border-bottom: 2px solid var(--primary);
+}
+
+.btn-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--text-muted);
+}
+
+.modal-subtitle {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    margin-bottom: 0.85rem;
+}
+
+.toast-container {
+    position: fixed;
+    bottom: 1.25rem;
+    right: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    z-index: 200;
+}
+
+.toast {
+    background: #18221d;
+    color: #ffffff;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+    max-width: 360px;
+}
+
+.toast-success { border-left: 4px solid #32d583; }
+.toast-error { border-left: 4px solid #f97066; }
+.toast-warn { border-left: 4px solid #fdb022; }
+
+/* Ficha destacada de diagnóstico regional y nota de privacidad de mercado */
+.summary-callout {
+    background: #eef7f2;
+    border: 1px solid #b7e4c7;
+    border-left: 5px solid var(--primary);
+    border-radius: var(--radius);
+    padding: 0.95rem 1.1rem;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+    color: var(--text-main);
+}
+
+.privacy-note {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    background: #f8faf9;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+.admin-lot-details {
+    background: #f8faf9;
+    border-radius: 6px;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem 0.5rem;
+}

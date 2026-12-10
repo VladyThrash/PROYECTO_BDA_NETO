@@ -13,6 +13,7 @@ import mx.uv.neto.dto.MercadoDtos.MlPrediccionResponse;
 import mx.uv.neto.dto.MercadoDtos.OfertaActivaResponse;
 import mx.uv.neto.dto.MercadoDtos.RegistrarReporteRequest;
 import mx.uv.neto.dto.MercadoDtos.ReportePrecioResponse;
+import mx.uv.neto.dto.MercadoDtos.ResumenMercadoRegionResponse;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -582,5 +583,63 @@ public class MercadoService {
             BigDecimal variacionPorcentual,
             String nivelDemandaRelativa
     ) {
+    }
+
+    // Agrega precios promedio (P25, P50, P75) y tendencia dominante por producto y microrregión
+    @Transactional(readOnly = true)
+    public List<ResumenMercadoRegionResponse> obtenerResumenPorProductoYRegion(
+            Integer idProducto,
+            Integer idRegion,
+            BigDecimal minTrustScore
+    ) {
+        return jdbcClient.sql("""
+                SELECT
+                    v.id_producto,
+                    v.nombre_producto,
+                    v.unidad_medida::text AS unidad_medida,
+                    v.id_region,
+                    v.nombre_region,
+                    v.municipio,
+                    COUNT(v.id_lote) AS total_lotes_activos,
+                    ROUND(COALESCE(SUM(v.cantidad_remanente), 0), 2) AS volumen_total_disponible,
+                    ROUND(AVG(v.precio_p25), 2) AS promedio_p25,
+                    ROUND(AVG(v.precio_p50), 2) AS promedio_p50,
+                    ROUND(AVG(v.precio_p75), 2) AS promedio_p75,
+                    ROUND(COALESCE(AVG(v.variacion_porcentual), 0), 2) AS variacion_porcentual_promedio,
+                    COALESCE(MODE() WITHIN GROUP (ORDER BY v.tendencia::text), 'estable') AS tendencia_dominante,
+                    ROUND(COALESCE(AVG(v.trust_score), 0), 4) AS trust_score_promedio
+                FROM vw_ofertas_activas v
+                WHERE (:idProducto IS NULL OR v.id_producto = :idProducto)
+                  AND (:idRegion IS NULL OR v.id_region = :idRegion)
+                  AND (:minTrust IS NULL OR v.trust_score >= :minTrust)
+                GROUP BY
+                    v.id_producto,
+                    v.nombre_producto,
+                    v.unidad_medida,
+                    v.id_region,
+                    v.nombre_region,
+                    v.municipio
+                ORDER BY v.nombre_producto ASC, v.nombre_region ASC
+                """)
+                .param("idProducto", idProducto, Types.INTEGER)
+                .param("idRegion", idRegion, Types.INTEGER)
+                .param("minTrust", minTrustScore, Types.NUMERIC)
+                .query((rs, rowNum) -> new ResumenMercadoRegionResponse(
+                        rs.getInt("id_producto"),
+                        rs.getString("nombre_producto"),
+                        rs.getString("unidad_medida"),
+                        rs.getInt("id_region"),
+                        rs.getString("nombre_region"),
+                        rs.getString("municipio"),
+                        rs.getLong("total_lotes_activos"),
+                        rs.getBigDecimal("volumen_total_disponible"),
+                        rs.getBigDecimal("promedio_p25"),
+                        rs.getBigDecimal("promedio_p50"),
+                        rs.getBigDecimal("promedio_p75"),
+                        rs.getBigDecimal("variacion_porcentual_promedio"),
+                        rs.getString("tendencia_dominante"),
+                        rs.getBigDecimal("trust_score_promedio")
+                ))
+                .list();
     }
 }

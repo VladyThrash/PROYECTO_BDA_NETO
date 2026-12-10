@@ -172,4 +172,23 @@ public final class MercadoDtos {
             BigDecimal p75
     ) {
     }
+
+    // Resumen estadístico de precios por producto y microrregión (vista para PRODUCER)
+    public record ResumenMercadoRegionResponse(
+            Integer idProducto,
+            String nombreProducto,
+            String unidadMedida,
+            Integer idRegion,
+            String nombreRegion,
+            String municipio,
+            Long totalLotesActivos,
+            BigDecimal volumenTotalDisponible,
+            BigDecimal promedioP25,
+            BigDecimal promedioP50,
+            BigDecimal promedioP75,
+            BigDecimal variacionPorcentualPromedio,
+            String tendenciaDominante,
+            BigDecimal trustScorePromedio
+    ) {
+    }
 }
