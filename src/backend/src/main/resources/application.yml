@@ -1,0 +1,38 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: neto-backend
+
+  # Valores por defecto para ejecutar directo desde IntelliJ;
+  # Docker Compose los sobrescribe automáticamente mediante variables de entorno.
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/neto_db}
+    username: ${SPRING_DATASOURCE_USERNAME:neto_admin}
+    password: ${SPRING_DATASOURCE_PASSWORD:uno_dos_tres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Nunca modificar DDL: respeta tipos compuestos, ENUMs, PostGIS y triggers
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: America/Mexico_City
+
+  neo4j:
+    uri: ${SPRING_NEO4J_URI:bolt://localhost:7687}
+    authentication:
+      username: ${SPRING_NEO4J_AUTHENTICATION_USERNAME:neo4j}
+      password: ${SPRING_NEO4J_AUTHENTICATION_PASSWORD:uno_dos_tres_cuatro}
+
+neto:
+  ml-service:
+    base-url: ${ML_SERVICE_URL:http://localhost:8000}
+  jwt:
+    # Clave mínima de 256 bits para HMAC-SHA256 (en producción se toma de JWT_SECRET)
+    secret: ${JWT_SECRET:NetoSecretKeyParaFirmarTokensJWTEnDesarrollo2026SuperSegura!}
+    expiration-ms: 86400000

@@ -1,4 +1,4 @@
-# Imagen Docker: Microservicio de inferencia ML (FastAPI + Sckit-Learn)
+# Imagen Docker: Microservicio de inferencia y reentrenamiento ML (FastAPI + Scikit-Learn)
 # Se usa python:3.12-slim porque cuenta con wheels precompilados para numpy y
 # scikit-learn, manteniendo la imagen ligera y rápida de construir.
 FROM python:3.12-slim
@@ -9,12 +9,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Se copia e instalan las dependencias para aprovechar la caché de capas de Docker
+# Se copian e instalan las dependencias para aprovechar la caché de capas de Docker
 # (si solo se editan train.py o app.py, no vuelve a descargar scikit-learn)
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Se copia el código del pipeline de entrenamiento y la API
+# Se copia el código del pipeline de reentrenamiento Champion-Challenger y la API
 COPY train.py app.py ./
 
 # Se crea el directorio donde se montará el volumen compartido con el host

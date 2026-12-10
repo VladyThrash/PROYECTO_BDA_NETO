@@ -1,0 +1,10 @@
+{
+  "version": "gbr-quantile-v1",
+  "archivo": "gbr-quantile-v1.joblib",
+  "entrenado_en": "2026-12-10T01:26:09.309797+00:00",
+  "registros_entrenamiento": 1812,
+  "metricas_validacion": {
+    "mae_p50_mxn": 22.98,
+    "cobertura_banda_p25_p75": 0.3476
+  }
+}

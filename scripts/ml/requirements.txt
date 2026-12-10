@@ -20,3 +20,6 @@ pandas==2.2.3
 
 # Driver nativo de PostgreSQL 17 (versión binaria para evitar compilar libpq)
 psycopg[binary]==3.2.4
+
+# Programador de tareas - ejecución de código
+apscheduler==3.11.0 

@@ -115,7 +115,9 @@ services:
     networks:
       - neto_net
 
-  # Servicio de Inferencia ML (FastAPI - Estimación Cuantílica de Precios)
+  # Servicio de Inferencia y Reentrenamiento ML (FastAPI - Estimación Cuantílica de Precios)
+  # Extrae cierres aprobados de PostgreSQL, ejecuta validación semanal Champion-Challenger
+  # y persiste los modelos promovidos (gbr-quantile-vN) en ./scripts/ml/artifacts.
   ml_service:
     build:
       context: ./scripts/ml
@@ -129,10 +131,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      # Ruta del artefacto serializado dentro del contenedor
-      MODEL_PATH: /app/artifacts/modelo_precios.joblib
+      # Directorio donde se almacenan el manifiesto y los artefactos versionados
+      MODEL_DIR: /app/artifacts
+      ML_MIN_RECORDS: 100
     volumes:
-      # Volumen compartido: permite actualizar el .joblib al reentrenar sin reconstruir la imagen
+      # Volumen compartido: conserva las versiones promovidas entre reinicios del contenedor
       - ./scripts/ml/artifacts:/app/artifacts
     ports:
       # Expone la API al host (Swagger UI disponible en http://localhost:8000/docs)

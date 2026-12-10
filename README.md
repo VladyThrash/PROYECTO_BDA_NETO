@@ -6,45 +6,58 @@
 
 En el sector primario, la falta de referencias locales permite que los intermediarios impongan precios artificialmente bajos aprovechando la urgencia por vender productos frescos. **NETO** combate esa asimetría de información mediante tres pilares:
 
-* **Estimación contextual en tiempo real (Machine Learning):** Calcula precios de referencia, rangos de negociación y tendencias (alza, baja o estable) a partir de la oferta registrada, los precios reales al cierre de venta (*revealed prices*), la estacionalidad y el clima local.
-* **Red de confianza y validación (Neo4j):** Pondera la confiabilidad de cada reporte anclando la reputación en sociedades cooperativas verificadas y aplicando controles estadísticos para neutralizar intentos coordinados de manipulación de precios.
-* **Contexto espacial y presentación accesible (PostgreSQL / PostGIS):** Agrupa la actividad por microrregiones productivas y traduce los modelos analíticos en indicadores visuales simples para que cualquier campesino o pescador pueda consultar el estado del mercado en campo o puerto.
+- **Estimación contextual en tiempo real (Machine Learning):** Calcula precios de referencia, rangos de negociación y tendencias (alza, baja o estable) a partir de la oferta registrada, los precios reales al cierre de venta (*revealed prices*), la estacionalidad y el clima local.
+- **Red de confianza y validación (Neo4j):** Pondera la confiabilidad de cada reporte anclando la reputación en sociedades cooperativas verificadas y aplicando controles estadísticos para neutralizar intentos coordinados de manipulación de precios.
+- **Contexto espacial y presentación accesible (PostgreSQL / PostGIS):** Agrupa la actividad por microrregiones productivas y traduce los modelos analíticos en indicadores visuales simples para que cualquier campesino o pescador pueda consultar el estado del mercado en campo o puerto.
 
 ## Arquitectura
 
-Sistema con arquitectura de **persistencia políglota** que combina **PostgreSQL** (datos relacionales y transaccionales) y **Neo4j** (relaciones y análisis de grafos), gestionados mediante **Spring Data Repositories** y expuestos a través de una **API REST en Spring Boot**. El servidor backend aloja directamente la **interfaz Web** y atiende las peticiones de la aplicación móvil **Android**.
+Sistema con arquitectura de **persistencia políglota** que combina **PostgreSQL / PostGIS** (datos relacionales, tipos compuestos, triggers de validación y consultas espaciales), **Neo4j** (red de confianza y cálculo de TrustRank con GDS) y un **microservicio de Machine Learning** en **FastAPI / Scikit-learn** (regresión cuantílica), integrados mediante **Spring Boot 3.4 (Java 21)** con seguridad stateless **JWT** (`SYS_ADMIN`, `COOP_ADMIN`, `PRODUCER`). El servidor backend atiende las peticiones de la **interfaz Web** y de la aplicación móvil **Android**.
 
 ## Estructura del Repositorio
 
 ```text
 .
 ├── data/
-|   ├── main.py            # Orquestador ETL desacoplado para la población de la capa de persistencia (sinteticos e historicos) 
-│   ├── extractors/        # Scripts generadores de datos sintéticos mediante semillas y de carga mediante .csv
-│   └── loaders/           # Cargadores de datos a la capa de persistancia mediante los drivers de Postgres y Neo4j
-├── doc/                   # Documento técnico (PDF), diccionario de datos y diagramas
+│   ├── main.py                # Orquestador ETL desacoplado para la población de la capa de persistencia (sintéticos e históricos)
+│   ├── extractors/            # Scripts generadores de datos sintéticos mediante semillas y de carga mediante .csv
+│   └── loaders/               # Cargadores de datos a la capa de persistencia mediante los drivers de Postgres y Neo4j
+├── doc/                       # Documento técnico (PDF), diccionario de datos y diagramas
 ├── scripts/
-│   ├── neo4j/             # Restricciones, índices y consultas Cypher (.cypher)
-│   ├── ml/                # Scripts manejadores microservicio de estimacion cuantílica de precios con FastAPI y Sklearn
-│   └── postgres/          # Esquemas DDL, vistas y consultas avanzadas (.sql)
+│   ├── neo4j/                 # Restricciones, índices y consultas Cypher (.cypher)
+│   ├── ml/                    # Microservicio de estimación cuantílica de precios con FastAPI y Scikit-learn
+│   └── postgres/              # Esquemas DDL, tipos compuestos, triggers, vistas y consultas avanzadas (.sql)
 ├── src/
-│   ├── android/           # Proyecto cliente móvil en Android Studio
-│   └── backend/           # Proyecto Spring Boot (API REST, Repositorios e Interfaz Web)
-├── .env.example           # Plantilla de variables de entorno
-├── .gitignore             # Exclusiones de secretos, compilados y datasets pesados
-├── docker-compose.yml     # Orquestación de servicios de base de datos y API
-└── README.md              # El archivo que se está leyendo en este momento
+│   ├── android/               # Proyecto cliente móvil en Android Studio
+│   └── backend/               # Proyecto Spring Boot 3.4 (API REST políglota y seguridad JWT)
+│       ├── Dockerfile
+│       ├── pom.xml
+│       └── src/main/
+│           ├── java/mx/uv/neto/
+│           │   ├── NetoApplication.java
+│           │   ├── config/        # RestClientConfig, SecurityConfig
+│           │   ├── controller/    # SistemaController, AuthController, CatalogoController, MercadoController, GobernanzaController
+│           │   ├── dto/           # AuthDtos, MercadoDtos, GobernanzaDtos
+│           │   ├── exception/     # GlobalExceptionHandler (traducción de triggers PL/pgSQL)
+│           │   ├── security/      # JwtAuthenticationFilter, JwtService, UsuarioPrincipal
+│           │   └── service/       # AuthService, MercadoService, GobernanzaService
+│           └── resources/
+│               └── application.yml
+├── .env.example               # Plantilla de variables de entorno
+├── .gitignore                 # Exclusiones de secretos, compilados y datasets pesados
+├── docker-compose.yml         # Orquestación de servicios de base de datos, ML y API
+└── README.md                  # El archivo que se está leyendo en este momento
 ```
 
 ---
 
 ## Requisitos Previos y Dependencias
 
-* **Sistema Operativo:** Linux (probado en Ubuntu) o entorno compatible con contenedores.
-* **Contenedores:** Docker Engine y Docker Compose v2 (`docker compose`).
-* **Backend y Web:** JDK 17 o superior, Maven o Gradle (incluido vía wrapper).
-* **Cliente Móvil:** Android Studio (SDK de Android, Kotlin/Java).
-* **Scripts y Generadores:** Python 3.10+ (opcional, para ejecutar pipelines o generación de datos sintéticos).
+- **Sistema Operativo:** Linux (probado en Ubuntu) o entorno compatible con contenedores.
+- **Contenedores:** Docker Engine y Docker Compose v2 (`docker compose`).
+- **Backend y Web:** JDK 21 y Maven 3.9+ (o compilación directa vía Docker).
+- **Cliente Móvil:** Android Studio (SDK de Android, Kotlin/Java).
+- **Scripts y Generadores:** Python 3.10+ (opcional, para ejecutar pipelines o generación de datos sintéticos).
 
 ---
 
@@ -52,7 +65,7 @@ Sistema con arquitectura de **persistencia políglota** que combina **PostgreSQL
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com/VladyThrash/PROYECTO_BDA_NETO.git
+   git clone [https://github.com/VladyThrash/PROYECTO_BDA_NETO.git](https://github.com/VladyThrash/PROYECTO_BDA_NETO.git)
    cd PROYECTO_BDA_NETO
    ```
 
@@ -62,60 +75,74 @@ Sistema con arquitectura de **persistencia políglota** que combina **PostgreSQL
    cp .env.example .env
    ```
    Variables principales a definir en `.env`:
-   * `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`
-   * `NEO4J_AUTH` (formato `neo4j/contraseña_segura`), `NEO4J_HTTP_PORT`, `NEO4J_BOLT_PORT`
-   * `API_PORT`, `SPRING_PROFILES_ACTIVE`
+   - `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`
+   - `NEO4J_AUTH` (formato `neo4j/contraseña_segura`), `NEO4J_HTTP_PORT`, `NEO4J_BOLT_PORT`
+   - `API_PORT`, `JWT_SECRET`, `ML_SERVICE_URL`
 
 ---
 
 ## Despliegue y Ciclo de Vida del Sistema (Docker Compose)
 
-Toda la infraestructura del servidor (**PostgreSQL**, **Neo4j**, **API REST** e **Interfaz Web**) se gestiona de forma unificada desde la raíz del repositorio:
+Toda la infraestructura del servidor (**PostgreSQL / PostGIS**, **Neo4j**, **Microservicio ML** y **API REST**) se gestiona de forma unificada desde la raíz del repositorio:
 
-* **Levantar todo el ecosistema (primera vez o tras cambios en el código):**
+- **Levantar todo el ecosistema (primera vez o tras cambios en el código):**
   ```bash
   docker compose up -d --build
   ```
-  *(Construye el backend en Spring Boot, levanta ambos motores de base de datos, inicializa los esquemas y expone la aplicación).*
+  *(Construye el backend en Spring Boot y el servicio ML, levanta ambos motores de base de datos, inicializa los esquemas y expone la aplicación).*
 
-* **Pausar todos los servicios (libera RAM/CPU conservando el estado):**
+- **Pausar todos los servicios (libera RAM/CPU conservando el estado):**
   ```bash
   docker compose stop
   ```
 
-* **Reanudar todos los servicios detenidos:**
+- **Reanudar todos los servicios detenidos:**
   ```bash
   docker compose start
   ```
 
-* **Detener y eliminar contenedores (conservando los volúmenes de datos):**
+- **Detener y eliminar contenedores (conservando los volúmenes de datos):**
   ```bash
   docker compose down
   ```
 
 ### Servicios disponibles tras el arranque
 
-* **Interfaz Web:** `http://localhost:8080/`
-* **API REST:** `http://localhost:8080/api/...`
-* **Neo4j Browser (administración de grafos):** `http://localhost:7474/`
+- **API REST:** `http://localhost:8080/api/...`
+- **Microservicio ML (FastAPI):** `http://localhost:8000/health`
+- **Neo4j Browser (administración de grafos):** `http://localhost:7474/`
 
 #### Endpoints principales
 
-| Método | Ruta | Descripción | Motor consultado |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/recurso` | Lista registros principales | PostgreSQL |
-| `GET` | `/api/v1/recurso/{id}/relaciones` | Obtiene nodos y relaciones asociadas | Neo4j |
-| `POST` | `/api/v1/recurso` | Registra entidad y sincroniza grafo | PostgreSQL + Neo4j |
-
-*(Actualizar esta tabla conforme se definan los recursos y controladores REST).*
-*Esta tabla es de ejemplo, no se en que me estoy metiendo :)*
+| Método | Ruta | Acceso | Descripción | Motor consultado |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/api/sistema/salud-poliglota` | Público | Verifica conectividad y estado de los tres motores | PostgreSQL + Neo4j + ML |
+| `POST` | `/api/auth/registro` | Público | Registra productor (`nombre_completo_type`), crea nodo en grafo y emite JWT | PostgreSQL + Neo4j |
+| `POST` | `/api/auth/login` | Público | Autentica credenciales y devuelve token JWT con roles efectivos | PostgreSQL |
+| `GET` | `/api/auth/me` | JWT | Obtiene perfil, roles y `trust_score` del usuario autenticado | PostgreSQL |
+| `GET` | `/api/catalogos/productos` | Público | Lista productos activos, categoría y unidad de medida | PostgreSQL |
+| `GET` | `/api/catalogos/regiones` | Público | Lista microrregiones y coordenadas de su centroide | PostgreSQL |
+| `GET` | `/api/ofertas` | Público | Consulta ofertas activas con filtros de producto, región, confianza y radio PostGIS (`lat`, `lon`, `radioKm`) | PostgreSQL / PostGIS |
+| `POST` | `/api/lotes` | `PRODUCER` | Publica un lote nuevo y calcula su banda cuantílica `(p25, p50, p75)` | PostgreSQL + ML |
+| `GET` | `/api/lotes/mios` | `PRODUCER` | Lista los lotes publicados por el productor y su última estimación | PostgreSQL |
+| `POST` | `/api/reportes` | `PRODUCER` | Registra cierre de venta; triggers SQL clasifican (`aprobado`, `sombra`, `cuarentena`) y descuentan inventario | PostgreSQL |
+| `POST` | `/api/productores/productos` | `PRODUCER` | Habilita un producto en el perfil productivo y sincroniza relación `(:Productor)-[:PRODUCE]->(:Producto)` | PostgreSQL + Neo4j |
+| `GET` | `/api/productores/productos` | `PRODUCER` | Lista los productos autorizados en el perfil del productor | PostgreSQL |
+| `GET` | `/api/cooperativas` | Público | Lista cooperativas verificadas y conteo de miembros activos | PostgreSQL |
+| `POST` | `/api/cooperativas/membresias` | `PRODUCER` | Solicita afiliación a una cooperativa | PostgreSQL |
+| `GET` | `/api/cooperativas/membresias/pendientes` | `COOP_ADMIN` | Lista solicitudes de ingreso pendientes de la cooperativa administrada | PostgreSQL |
+| `PATCH` | `/api/cooperativas/membresias/{id}` | `COOP_ADMIN` | Aprueba o rechaza membresía y proyecta `(:Productor)-[:AFILIADO_A]->(:Cooperativa)` | PostgreSQL + Neo4j |
+| `POST` | `/api/cooperativas/avales` | `PRODUCER` | Registra aval comunitario `(:Productor)-[:AVALADO_POR]->(:Productor)` | PostgreSQL + Neo4j |
+| `GET` | `/api/admin/reportes/cuarentena` | `SYS_ADMIN` | Lista reportes retenidos en cuarentena para auditoría | PostgreSQL |
+| `PATCH` | `/api/admin/reportes/{id}` | `SYS_ADMIN` | Dictamina un reporte en cuarentena (`aprobado` o `sombra`) | PostgreSQL |
+| `POST` | `/api/admin/trust-scores/recalcular` | `SYS_ADMIN` | Ejecuta PageRank sembrado en `:Cooperativa` (GDS) y sincroniza `trust_score` | Neo4j GDS + PostgreSQL |
 
 ## Cliente Móvil (Android)
 
 1. Abre la carpeta `src/android/` en **Android Studio**.
 2. Configura la URL base del servidor según el entorno de prueba:
-   * **Emulador Android (en el mismo equipo Linux):** `http://10.0.2.2:8080/`
-   * **Dispositivo físico (en la misma red Wi-Fi/LAN):** `http://<IP_LOCAL_LINUX>:8080/` *(asegúrate de permitir el puerto `8080` en el firewall local)*.
+   - **Emulador Android (en el mismo equipo Linux):** `http://10.0.2.2:8080/`
+   - **Dispositivo físico (en la misma red Wi-Fi/LAN):** `http://<IP_LOCAL_LINUX>:8080/` *(asegúrate de permitir el puerto `8080` en el firewall local)*.
 3. Sincroniza Gradle y ejecuta la aplicación en el emulador o dispositivo conectado.
 
 ---
@@ -124,8 +151,6 @@ Toda la infraestructura del servidor (**PostgreSQL**, **Neo4j**, **API REST** e 
 
 Los entregables de diseño y modelado se encuentran en el directorio `doc/`:
 
-* **Documento técnico final:** `doc/documento_final.pdf`
-* **Diccionario de datos:** `doc/diccionario_datos.pdf`
-* **Diagramas:** Arquitectura del sistema, Modelo Entidad-Relación (PostgreSQL) y Modelo de Grafo (Neo4j).
-
----
+- **Documento técnico final:** `doc/documento_final.pdf`
+- **Diccionario de datos:** `doc/diccionario_datos.pdf`
+- **Diagramas:** Arquitectura del sistema, Modelo Entidad-Relación (PostgreSQL) y Modelo de Grafo (Neo4j).
