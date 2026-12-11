@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paleta principal de NETO (idéntica a primary: #1b5e3a de la web) -->
+    <color name="neto_primary">#1B5E3A</color>
+    <color name="neto_primary_variant">#267349</color>
+    <color name="neto_primary_container">#E6F2EC</color>
+    <color name="neto_secondary">#33691E</color>
+
+    <!-- Fondos y bordes -->
+    <color name="neto_background">#F6F8F6</color>
+    <color name="neto_surface">#FFFFFF</color>
+    <color name="neto_border">#DCE4DC</color>
+
+    <!-- Tipografía y estados -->
+    <color name="neto_text_primary">#182219</color>
+    <color name="neto_text_secondary">#526154</color>
+    <color name="neto_error">#B3261E</color>
+    <color name="neto_error_bg">#FDECEA</color>
+    <color name="neto_warning">#E65100</color>
+    <color name="neto_warning_bg">#FFF3E0</color>
+
+    <!-- Degradado del encabezado web (.topbar: linear-gradient(135deg, #0b2520 0%, #133b33 100%)) -->
+    <color name="neto_topbar_start">#0B2520</color>
+    <color name="neto_topbar_end">#133B33</color>
+    <color name="neto_topbar_subtitle">#C6DDD2</color>
+</resources>

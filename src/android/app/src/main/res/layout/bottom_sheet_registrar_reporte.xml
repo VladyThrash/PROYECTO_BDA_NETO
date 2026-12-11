@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modal inferior para registrar una venta cerrada sobre un lote activo (POST /api/reportes) -->
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Reportar Cierre de Venta"
+            android:textColor="@color/neto_text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvReporteSubtitulo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Limón Persa · Disponible: 150.0 kg"
+            android:textColor="@color/neto_text_secondary"
+            android:textSize="13sp" />
+
+        <!-- Recordatorio de la banda ML para ayudar al productor al capturar el precio -->
+        <TextView
+            android:id="@+id/tvBandaReferenciaReporte"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="12dp"
+            android:background="@color/neto_primary_container"
+            android:padding="10dp"
+            android:text="Referencia ML del lote: P25 $18.00 · P50 $20.50 · P75 $23.00"
+            android:textColor="@color/neto_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- Banner de error -->
+        <TextView
+            android:id="@+id/tvReporteError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@color/neto_error_bg"
+            android:padding="12dp"
+            android:textColor="@color/neto_error"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <!-- Precio unitario real al que se cerró la venta -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Precio unitario de cierre ($ MXN)">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etPrecioCierre"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Cantidad vendida + botón rápido para vaciar todo el remanente -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilCantidadVendida"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="Cantidad vendida">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etCantidadVendida"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnVenderTodo"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_gravity="end"
+            android:text="Vender todo el remanente"
+            android:textSize="12sp" />
+
+        <!-- Botón de confirmación + progreso -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnConfirmarReporte"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:text="Registrar cierre" />
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/progressReporte"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:visibility="gone"
+                app:indicatorSize="24dp" />
+        </FrameLayout>
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

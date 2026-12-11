@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Contenedor principal de la aplicación.
+  fitsSystemWindows="true" evita que la barra superior quede debajo de la barra de estado
+  en versiones recientes de Android (API 35+).
+-->
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/neto_background"
+    android:fitsSystemWindows="true">
+
+    <!-- Barra superior con marca NETO, subtítulo de estado y botón rápido de acceso -->
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="0dp"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@drawable/bg_topbar_neto"
+        android:elevation="3dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:subtitleTextColor="@color/neto_topbar_subtitle"
+        app:title="NETO"
+        app:titleTextColor="@color/neto_surface">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTopAuth"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_gravity="end"
+            android:layout_marginEnd="12dp"
+            android:text="Entrar"
+            android:textColor="@color/neto_topbar_start"
+            android:textSize="13sp"
+            app:backgroundTint="@color/neto_primary_container" />
+    </com.google.android.material.appbar.MaterialToolbar>
+
+    <!-- Área dinámica donde se montan MercadoFragment, ProduccionFragment o PerfilFragment -->
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/fragmentContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toTopOf="@id/bottomNavigation"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar" />
+
+    <!-- Barra de navegación inferior de 3 pestañas -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNavigation"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/neto_surface"
+        app:itemIconTint="@color/neto_primary"
+        app:itemTextColor="@color/neto_text_primary"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:menu="@menu/bottom_nav_menu" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

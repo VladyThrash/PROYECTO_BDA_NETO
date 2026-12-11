@@ -1,0 +1,35 @@
+# Compilación y Gradle
+*.apk
+*.aab
+*.ap_
+*.dex
+build/
+.gradle/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Configuración local y rutas de máquina
+local.properties
+*.iml
+
+# Archivos de usuario de Android Studio / IntelliJ
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries
+.idea/shelf
+.idea/assetWizardSettings.xml
+.idea/caches/
+.idea/libraries/
+.idea/modules.xml
+.idea/navEditor.xml
+
+# Firmas y llaves (por si generas APK release después)
+*.jks
+*.keystore
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+*~

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_mercado"
+        android:icon="@drawable/ic_mercado"
+        android:title="Mercado" />
+    <item
+        android:id="@+id/nav_produccion"
+        android:icon="@drawable/ic_produccion"
+        android:title="Mi Producción" />
+    <item
+        android:id="@+id/nav_perfil"
+        android:icon="@drawable/ic_perfil"
+        android:title="Perfil" />
+</menu>

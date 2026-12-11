@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modal inferior para publicar un nuevo lote (POST /api/lotes) -->
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Publicar Nuevo Lote"
+            android:textColor="@color/neto_text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="14dp"
+            android:text="Al publicar, el modelo calculará automáticamente la banda justa de precios (P25–P75) para tu plaza."
+            android:textColor="@color/neto_text_secondary"
+            android:textSize="13sp" />
+
+        <!-- Aviso si el productor no tiene productos autorizados en su perfil -->
+        <TextView
+            android:id="@+id/tvAvisoSinProductos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@color/neto_warning_bg"
+            android:padding="12dp"
+            android:text="No tienes productos habilitados en tu perfil productivo. Agrégalos primero en el portal web para poder publicar."
+            android:textColor="@color/neto_warning"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <!-- Banner de error de validación o red -->
+        <TextView
+            android:id="@+id/tvCrearLoteError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:background="@color/neto_error_bg"
+            android:padding="12dp"
+            android:textColor="@color/neto_error"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <!-- Selector de producto autorizado -->
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Producto autorizado">
+
+            <AutoCompleteTextView
+                android:id="@+id/actvProductoLote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Selector de región de cosecha o captura -->
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="Región productora">
+
+            <AutoCompleteTextView
+                android:id="@+id/actvRegionLote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="none"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Cantidad inicial del lote -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilCantidadInicial"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="Cantidad disponible">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etCantidadInicial"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="numberDecimal"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Fecha y hora de cosecha o captura (tocar para cambiar) -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:hint="Fecha y hora de cosecha / captura"
+            app:helperText="Toca para ajustar fecha y hora (no puede ser futura)">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etFechaCosecha"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="false"
+                android:inputType="none"
+                android:maxLines="1" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Botón de envío + indicador de progreso -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPublicarLote"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:text="Publicar lote" />
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/progressPublicarLote"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:visibility="gone"
+                app:indicatorSize="24dp" />
+        </FrameLayout>
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

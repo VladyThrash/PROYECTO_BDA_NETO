@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pantalla principal de "Mi Producción".
+  Muestra los lotes propios del productor autenticado y un botón flotante (+ Nuevo lote)
+  para publicar producción nueva.
+-->
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/neto_background">
+
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipeRefreshProduccion"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <!-- Encabezado compacto con conteo de lotes activos -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Mis Lotes Publicados"
+                    android:textColor="@color/neto_text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvResumenLotes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Consultando inventario..."
+                    android:textColor="@color/neto_text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- Contenedor de lista o estado vacío -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <!-- Lista de lotes propios con barra lateral verde NETO -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvMisLotes"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:fadeScrollbars="false"
+                    android:paddingHorizontal="12dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="84dp"
+                    android:scrollbarSize="4dp"
+                    android:scrollbarStyle="outsideOverlay"
+                    android:scrollbarThumbVertical="@drawable/scrollbar_thumb_neto"
+                    android:scrollbars="vertical"
+                    tools:listitem="@layout/item_mi_lote" />
+
+                <!-- Mensaje cuando aún no hay lotes registrados -->
+                <LinearLayout
+                    android:id="@+id/layoutEstadoVacio"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="32dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvTituloVacio"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Aún no tienes lotes"
+                        android:textColor="@color/neto_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvMensajeVacio"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:text="Presiona «Nuevo lote» para publicar tu cosecha o captura y obtener su precio de referencia."
+                        android:textColor="@color/neto_text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+            </FrameLayout>
+        </LinearLayout>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <!-- Botón flotante para publicar un nuevo lote -->
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fabNuevoLote"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:text="Nuevo lote"
+        android:textColor="@color/neto_surface"
+        app:backgroundTint="@color/neto_primary"
+        app:icon="@drawable/ic_add"
+        app:iconTint="@color/neto_surface" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

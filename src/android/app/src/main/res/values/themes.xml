@@ -1,0 +1,14 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Tema base claro sin ActionBar nativa para usar nuestra MaterialToolbar -->
+    <style name="Base.Theme.Neto_Android" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/neto_primary</item>
+        <item name="colorOnPrimary">@color/neto_surface</item>
+        <item name="colorPrimaryContainer">@color/neto_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/neto_primary</item>
+        <item name="colorSecondary">@color/neto_secondary</item>
+        <item name="android:colorBackground">@color/neto_background</item>
+        <item name="colorSurface">@color/neto_surface</item>
+    </style>
+
+    <style name="Theme.Neto_Android" parent="Base.Theme.Neto_Android" />
+</resources>
