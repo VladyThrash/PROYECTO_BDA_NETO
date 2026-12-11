@@ -146,11 +146,22 @@ Toda la infraestructura del servidor (**PostgreSQL / PostGIS**, **Neo4j**, **Mic
 
 ## Cliente Móvil (Android)
 
-1. Abre la carpeta `src/android/` en **Android Studio**.
-2. Configura la URL base del servidor según el entorno de prueba:
-   - **Emulador Android (en el mismo equipo Linux):** `http://10.0.2.2:8080/`
-   - **Dispositivo físico (en la misma red Wi-Fi/LAN):** `http://<IP_LOCAL_LINUX>:8080/` *(asegúrate de permitir el puerto `8080` en el firewall local)*.
-3. Sincroniza Gradle y ejecuta la aplicación en el emulador o dispositivo conectado.
+La aplicación incorpora resolución dinámica de host en tiempo de ejecución, por lo que no es necesario editar archivos de Gradle ni recompilar el APK al cambiar de red o entorno de prueba.
+
+1. **Compilar o ejecutar la aplicación:**
+   - Abre la carpeta `src/android/` en **Android Studio** y sincroniza Gradle.
+   - Ejecuta el proyecto en un emulador o genera el instalador desde **Build > Build App Bundle(s) / APK(s) > Build APK(s)** (`app/build/outputs/apk/debug/app-debug.apk`) para instalarlo en un dispositivo físico.
+
+2. **Obtener la dirección del servidor (Host Linux):**
+   - **Dispositivo físico (Zona Wi-Fi / LAN):** Conecta el equipo anfitrión y el teléfono a la misma red Wi-Fi o Hotspot móvil, verifica que el puerto `8080` esté permitido en el firewall local y consulta la IPv4 asignada a tu interfaz inalámbrica (`wlp...` / `wlan...`) con:
+     ```bash
+     ip -4 -br a
+     ```
+   - **Emulador Android (mismo equipo):** Utiliza `10.0.2.2:8080` (o `localhost:8080` ejecutando `adb reverse tcp:8080 tcp:8080`).
+
+3. **Registrar la IP dentro de la app:**
+   - Abre **NETO** y pulsa **Entrar** en la barra superior.
+   - En el campo **Dirección del servidor (IP:Puerto)**, ingresa `<IP_LOCAL_LINUX>:8080` (por ejemplo, `192.168.43.50:8080`) y toca **Guardar** (o inicia sesión directamente con una cuenta `ROLE_PRODUCER`).
 
 ---
 
