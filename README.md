@@ -66,7 +66,7 @@ Sistema con arquitectura de **persistencia políglota** que combina **PostgreSQL
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone [https://github.com/VladyThrash/PROYECTO_BDA_NETO.git](https://github.com/VladyThrash/PROYECTO_BDA_NETO.git)
+   git clone https://github.com/VladyThrash/PROYECTO_BDA_NETO.git
    cd PROYECTO_BDA_NETO
    ```
 
