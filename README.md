@@ -169,6 +169,9 @@ La aplicación incorpora resolución dinámica de host en tiempo de ejecución, 
 
 Los entregables de diseño y modelado se encuentran en el directorio `doc/`:
 
-- **Documento técnico final:** `doc/documento_final.pdf`
-- **Diccionario de datos:** `doc/diccionario_datos.pdf`
-- **Diagramas:** Arquitectura del sistema, Modelo Entidad-Relación (PostgreSQL) y Modelo de Grafo (Neo4j).
+- **Documento técnico final:** `doc/BDA_Documento_Final.pdf`
+- **Diccionario de datos:** `doc/NETO_Diccionario_Datos.pdf`
+- **Arquitectura general:** `doc/NETO_ARQUITECTURA_GENERAL.jpeg`  
+- **Modelo entidad-relación:** `NETO_ER-OO.png` 
+- **Flujo políglota:** `NETO_FLUJO_POLIGLOTA.png` 
+- **Topologia modelo del grafo:** `NETO_TOPOLOGIA_GRAFO.png` 
